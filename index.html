@@ -96,6 +96,7 @@
 
     <div class="p-4 border-t border-slate-100 space-y-2">
       <button id="installAppBtn" onclick="installPwa()" class="w-full py-2 rounded-xl border border-teal-700 text-teal-800 hover:bg-teal-50 text-xs font-bold hidden">Install Aplikasi di HP</button>
+      <a id="downloadApkBtn" download class="block w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">⬇ Unduh Aplikasi Android (APK)</a>
       <button id="authBtn" onclick="openPinModal()" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Masuk Pengurus (PIN)</button>
       <button id="logoutBtn" onclick="logout()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold hidden transition">Keluar ke Mode Tamu</button>
     </div>
@@ -475,6 +476,17 @@
     let activeBulanPrefix = '';
     let deferredInstallPrompt = null;
 
+    // Ganti dengan link file APK Anda (contoh: link unduhan Google Drive).
+    // Jika APK diletakkan satu folder dengan index.html, biarkan seperti ini.
+    const APK_URL = 'E-Absensi.apk';
+    const dlBtn = document.getElementById('downloadApkBtn');
+    if (window.AndroidApp) {
+      dlBtn.classList.add('hidden');
+      window.print = () => window.AndroidApp.print();
+    } else {
+      dlBtn.href = APK_URL;
+    }
+
     let prayerConfig = { lokasi: 'Sukolilo, Jabung, Kab. Malang', lat: '-7.9265', lng: '112.7685', method: '20' };
     let prayerTimesToday = { SUBUH: '03:47', TERBIT: '05:10', DZUHUR: '11:32', ASHAR: '14:58', MAGHRIB: '17:45', ISYA: '19:00' };
 
@@ -732,6 +744,7 @@
       const lines = [['ID_JAMAAH', 'NAMA', 'KAMAR', 'HADIR', 'IZIN', 'ALFA', 'TOTAL', 'PERSEN_HADIR'].join(',')];
       rekapCache.rows.forEach(r => lines.push([r.idJamaah, `"${String(r.nama).replace(/"/g, '""')}"`, `"${String(r.alamatKamar || '').replace(/"/g, '""')}"`, r.hadir, r.izin, r.alfa, r.total, `${r.persenHadir}%`].join(',')));
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      if (window.AndroidApp) return window.AndroidApp.saveCsv(`rekap-${rekapCache.period}-${rekapCache.startIso}.csv`, lines.join('\n'));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `rekap-${rekapCache.period}-${rekapCache.startIso}.csv`; a.click();
       URL.revokeObjectURL(url);
