@@ -22,6 +22,15 @@
       aside, header, .no-print { display: none !important; }
       main { padding: 0 !important; max-width: 100% !important; }
     }
+    #sidebar { background: linear-gradient(180deg, #064e3b, #0f766e); border-color: #064e3b; }
+    #sidebar > div { border-color: rgba(255,255,255,.15); }
+    #sidebar > div:nth-of-type(2) { background: rgba(255,255,255,.1); }
+    #sidebar > div:not(:last-child) :is(h1, p), #sidebar nav > div { color: #fff; }
+    #sidebar .nav-item { color: #f1f5f9; }
+    #sidebar .nav-item:hover { background: rgba(255,255,255,.12); }
+    #sidebar .nav-item.active { background: #fff; color: #0f172a; box-shadow: none; }
+    #sidebarLogoFallback { border: 1px solid rgba(255,255,255,.5); }
+    #authBtn { background: #fff; color: #0f766e; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col lg:flex-row">
