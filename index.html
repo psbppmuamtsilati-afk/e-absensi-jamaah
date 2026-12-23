@@ -245,6 +245,10 @@
         </div>
         <div id="scanResult" class="p-3.5 rounded-xl bg-slate-50 border text-sm font-semibold text-slate-700">Menunggu scan QR...</div>
       </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm">Hasil Input Terbaru</h3><button type="button" onclick="loadRecent()" class="px-3 py-1 rounded-lg bg-slate-200 text-xs font-bold">Muat Ulang</button></div>
+        <div class="recent-list divide-y divide-slate-100 text-sm text-slate-500">Belum dimuat.</div>
+      </div>
     </section>
 
     <!-- INPUT MANUAL -->
@@ -262,6 +266,10 @@
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label><input id="manualKet" type="text" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Simpan Absensi</button>
       </form>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm">Hasil Input Terbaru</h3><button type="button" onclick="loadRecent()" class="px-3 py-1 rounded-lg bg-slate-200 text-xs font-bold">Muat Ulang</button></div>
+        <div class="recent-list divide-y divide-slate-100 text-sm text-slate-500">Belum dimuat.</div>
+      </div>
     </section>
 
     <!-- KELOLA ABSENSI -->
@@ -368,6 +376,12 @@
 
     <!-- PENGATURAN SUPER ADMIN -->
     <section id="tab-settings" class="hidden space-y-5 max-w-2xl">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3 max-w-2xl">
+        <h3 class="font-extrabold">Cetak Kartu QR (A4, 8 per lembar)</h3>
+        <p class="text-xs text-slate-500">Berisi jamaah berstatus AKTIF. Cetak dengan ukuran kertas A4.</p>
+        <button type="button" onclick="makeQrSheets()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Buat File PNG</button>
+        <div id="qrSheets" class="grid grid-cols-2 gap-3"></div>
+      </div>
       <h2 class="text-2xl font-extrabold">Pengaturan Super Admin</h2>
       <form onsubmit="saveSettingsForm(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Lembaga</label><input id="setNama" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
@@ -755,6 +769,7 @@
       if (adminTabs.includes(tab) && currentRole === 'GUEST') { showToast('Silakan masuk PIN Pengurus terlebih dahulu.', true); return openPinModal(); }
       if (tab === 'settings' && currentRole !== 'SUPER_ADMIN') { showToast('Menu ini khusus Super Admin.', true); return openPinModal(); }
       if (tab !== 'scan') stopScanner();
+      if (tab === 'scan' || tab === 'manual') loadRecent();
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -810,7 +825,7 @@
           if (res.ok) {
             box.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
             box.textContent = `HADIR (${res.record.waktuSholat}): ${res.record.nama} (${res.record.idJamaah}) — ${res.record.jam} WIB`;
-            showToast(`Tercatat HADIR: ${res.record.nama}`); loadInit();
+            showToast(`Tercatat HADIR: ${res.record.nama}`); loadInit(); loadRecent();
           } else {
             box.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-bold text-rose-900';
             box.textContent = res.error; showToast(res.error, true);
@@ -827,7 +842,7 @@
       e.preventDefault();
       const res = await apiPost({ action: 'manualAbsen', idJamaah: document.getElementById('manualId').value.trim(), tanggal: document.getElementById('manualTanggal').value, waktuSholat: document.getElementById('manualSholat').value, status: document.getElementById('manualStatus').value, keterangan: document.getElementById('manualKet').value.trim() });
       if (!res.ok) return showToast(res.error, true);
-      showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit();
+      showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit(); loadRecent(document.getElementById('manualTanggal').value.slice(0, 7));
     }
 
     async function loadAbsensiCrud(forceMode) {
@@ -857,6 +872,7 @@
     function openEditAbsensi(idx) {
       const r = absensiCache[idx]; if (!r) return;
       document.getElementById('eaRowIndex').value = r.rowIndex;
+      editKey = { timestamp: r.timestamp, idJamaah: r.idJamaah };
       document.getElementById('eaNamaLabel').textContent = `${r.idJamaah} — ${r.nama}`;
       document.getElementById('eaTanggal').value = r.tanggalIso;
       document.getElementById('eaSholat').value = r.waktuSholat;
@@ -866,9 +882,14 @@
     }
 
     async function saveEditAbsensi() {
+      // Cari ulang nomor baris agar tidak salah edit jika data sudah bergeser
+      const fresh = await apiGet({ action: 'absensi', bulan: 'ALL' });
+      const row = (fresh.data || []).find(x => x.timestamp === editKey.timestamp && x.idJamaah === editKey.idJamaah);
+      if (!row) return showToast('Data sudah tidak ada. Muat ulang daftar.', true);
+      document.getElementById('eaRowIndex').value = row.rowIndex;
       const res = await apiPost({ action: 'updateAbsensi', rowIndex: Number(document.getElementById('eaRowIndex').value), tanggalIso: document.getElementById('eaTanggal').value, waktuSholat: document.getElementById('eaSholat').value, status: document.getElementById('eaStatus').value, keterangan: document.getElementById('eaKet').value.trim() });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message); closeModal('editAbsensiModal'); loadAbsensiCrud(); loadInit();
+      showToast(res.message); closeModal('editAbsensiModal'); loadAbsensiCrud(); loadInit(); loadRecent(recentMonth);
     }
 
     async function deleteAbsensi(rowIndex) {
@@ -885,6 +906,70 @@
       const res = await apiPost({ action: 'deleteAbsensiBulk', keys });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadAbsensiCrud(); loadInit();
+    }
+
+    let editKey = null;
+    let recentCache = [];
+    let recentMonth = '';
+
+    async function loadRecent(month) {
+      if (currentRole === 'GUEST') return;
+      recentMonth = month || '';
+      const res = await apiGet({ action: 'absensi', bulan: recentMonth || activeBulanPrefix, waktuSholat: 'SEMUA', q: '' });
+      recentCache = (res.data || []).slice(0, 10);
+      const html = recentCache.length ? recentCache.map((r, i) => `<div class="py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0"><p class="font-bold text-slate-900 truncate">${r.nama}</p><p class="text-xs">${r.idJamaah} • ${r.tanggalIso} • ${r.waktuSholat} • <strong>${r.status}</strong></p></div>
+        <div class="flex gap-1 shrink-0"><button type="button" onclick="editRecent(${i})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">Edit</button><button type="button" onclick="deleteRecent(${i})" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button></div>
+      </div>`).join('') : '<p class="py-2">Belum ada data.</p>';
+      document.querySelectorAll('.recent-list').forEach(el => el.innerHTML = html);
+    }
+
+    function editRecent(i) { absensiCache = recentCache.slice(); openEditAbsensi(i); }
+
+    async function deleteRecent(i) {
+      const r = recentCache[i];
+      if (!r || !confirm(`Hapus absensi ${r.nama} (${r.waktuSholat}, ${r.tanggalIso})?`)) return;
+      const res = await apiPost({ action: 'deleteAbsensiBulk', keys: [`${r.timestamp}|${r.tanggalIso}|${r.idJamaah}|${r.waktuSholat}`] });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadRecent(recentMonth); loadInit();
+    }
+
+    async function makeQrSheets() {
+      if (currentRole !== 'SUPER_ADMIN') return showToast('Menu ini khusus Super Admin.', true);
+      const res = await apiGet({ action: 'jamaah' });
+      const list = (res.data || []).filter(j => j.statusAktif === 'AKTIF');
+      if (!list.length) return showToast('Belum ada jamaah aktif.', true);
+      await document.fonts.ready;
+      const out = document.getElementById('qrSheets');
+      out.innerHTML = '';
+      const lembaga = document.getElementById('sidebarTitle').textContent;
+      for (let p = 0; p * 8 < list.length; p++) {
+        const c = document.createElement('canvas');
+        c.width = 2480; c.height = 3508; // A4 300 dpi
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.textAlign = 'center';
+        list.slice(p * 8, p * 8 + 8).forEach((j, i) => {
+          const x = 80 + (i % 2) * 1160, y = 90 + Math.floor(i / 2) * 832, cx = x + 580;
+          g.strokeStyle = '#94a3b8'; g.lineWidth = 3; g.setLineDash([18, 12]); g.strokeRect(x, y, 1160, 832);
+          g.fillStyle = '#0f766e'; g.font = 'bold 46px sans-serif'; g.fillText(lembaga, cx, y + 75, 1080);
+          const holder = document.createElement('div');
+          new QRCode(holder, { text: j.idJamaah, width: 540, height: 540, correctLevel: QRCode.CorrectLevel.H });
+          g.drawImage(holder.querySelector('canvas'), cx - 270, y + 115);
+          g.fillStyle = '#0f172a'; g.font = 'bold 52px sans-serif'; g.fillText(j.nama, cx, y + 735, 1080);
+          g.font = '40px monospace'; g.fillText(j.idJamaah, cx, y + 795);
+        });
+        const url = c.toDataURL('image/png');
+        const name = `kartu-qr-a4-${p + 1}.png`;
+        const card = document.createElement('div');
+        card.className = 'space-y-2';
+        card.innerHTML = `<img src="${url}" class="w-full border rounded-lg" /><button type="button" class="w-full py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Unduh Lembar ${p + 1}</button>`;
+        card.querySelector('button').onclick = () => {
+          if (window.AndroidApp) return window.AndroidApp.savePng(name, url.split(',')[1]);
+          const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+        };
+        out.appendChild(card);
+      }
     }
 
     async function loadSisa() {
