@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="E-Absensi" />
+  <link id="pwaManifestLink" rel="manifest" href="https://script.google.com/macros/s/AKfycbzt5f0WLultMyEJxfoMQAWSbO58a1bdP94QqZM0gfZ3KT6oxhcIORtUCzu0rYyX9AAm/exec?action=manifest" />
   <title>E-Absensi Sholat Berjamaah — Sukolilo, Jabung, Malang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -89,7 +94,8 @@
       </button>
     </nav>
 
-    <div class="p-4 border-t border-slate-100">
+    <div class="p-4 border-t border-slate-100 space-y-2">
+      <button id="installAppBtn" onclick="installPwa()" class="w-full py-2 rounded-xl border border-teal-700 text-teal-800 hover:bg-teal-50 text-xs font-bold hidden">Install Aplikasi di HP</button>
       <button id="authBtn" onclick="openPinModal()" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Masuk Pengurus (PIN)</button>
       <button id="logoutBtn" onclick="logout()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold hidden transition">Keluar ke Mode Tamu</button>
     </div>
@@ -106,7 +112,7 @@
           <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard Kehadiran Sholat</h2>
           <p id="todayDateLabel" class="text-sm text-slate-500">Memuat...</p>
         </div>
-        <button onclick="loadInit(); fetchPrayerTimes(true);" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold shadow-xs">Muat Ulang</button>
+        <button onclick="loadInit(); fetchPrayerTimes(true);" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold shadow-2xs">Muat Ulang</button>
       </div>
 
       <!-- HERO WAKTU SHOLAT LIVE SUKOLILO, JABUNG, MALANG -->
@@ -126,17 +132,16 @@
             <p id="nextPrayerCountdown" class="text-2xl font-extrabold tabular-nums text-emerald-300">--:--:--</p>
           </div>
         </div>
-
         <div id="prayerCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
       </div>
 
       <!-- STAT CARDS -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs"><p class="text-xs text-slate-500 font-semibold">Jamaah Aktif</p><p id="statTotal" class="text-2xl font-extrabold mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs"><p class="text-xs text-emerald-700 font-semibold">HADIR Hari Ini</p><p id="statHadir" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs"><p class="text-xs text-sky-700 font-semibold">IZIN Hari Ini</p><p id="statIzin" class="text-2xl font-extrabold text-sky-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs"><p class="text-xs text-rose-700 font-semibold">ALFA Hari Ini</p><p id="statAlfa" class="text-2xl font-extrabold text-rose-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 lg:col-span-1"><p class="text-xs text-teal-700 font-semibold">% Kehadiran</p><p id="statPersen" class="text-2xl font-extrabold text-teal-700 mt-1">0%</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80"><p class="text-xs text-slate-500 font-semibold">Jamaah Aktif</p><p id="statTotal" class="text-2xl font-extrabold mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80"><p class="text-xs text-emerald-700 font-semibold">HADIR Hari Ini</p><p id="statHadir" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80"><p class="text-xs text-sky-700 font-semibold">IZIN Hari Ini</p><p id="statIzin" class="text-2xl font-extrabold text-sky-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80"><p class="text-xs text-rose-700 font-semibold">ALFA Hari Ini</p><p id="statAlfa" class="text-2xl font-extrabold text-rose-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 col-span-2 lg:col-span-1"><p class="text-xs text-teal-700 font-semibold">% Kehadiran</p><p id="statPersen" class="text-2xl font-extrabold text-teal-700 mt-1">0%</p></div>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-200/80 space-y-4">
@@ -177,17 +182,14 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Periode</label>
           <select id="rekapPeriod" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
-            <option value="bulanan">Bulanan (Default)</option>
-            <option value="mingguan">Mingguan</option>
-            <option value="harian">Harian</option>
+            <option value="bulanan">Bulanan (Default)</option><option value="mingguan">Mingguan</option><option value="harian">Harian</option>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acuan</label><input id="rekapTanggal" type="date" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
           <select id="rekapSholat" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
-            <option value="SEMUA">SEMUA (5 Waktu)</option>
-            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
+            <option value="SEMUA">SEMUA (5 Waktu)</option><option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Cari Jamaah</label><input id="rekapSearch" type="text" oninput="renderRekapTable()" placeholder="ID atau Nama..." class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
@@ -254,12 +256,7 @@
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="manualSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
-            <select id="manualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold">
-              <option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
-            </select>
-          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Status</label><select id="manualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"><option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option></select></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label><input id="manualKet" type="text" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Simpan Absensi</button>
@@ -476,21 +473,28 @@
     let absensiCache = [];
     let izinCache = [];
     let activeBulanPrefix = '';
+    let deferredInstallPrompt = null;
 
-    let prayerConfig = {
-      lokasi: 'Sukolilo, Jabung, Kab. Malang',
-      lat: '-7.9265',
-      lng: '112.7685',
-      method: '20'
-    };
-    let prayerTimesToday = {
-      SUBUH: '03:47',
-      TERBIT: '05:10',
-      DZUHUR: '11:32',
-      ASHAR: '14:58',
-      MAGHRIB: '17:45',
-      ISYA: '19:00'
-    };
+    let prayerConfig = { lokasi: 'Sukolilo, Jabung, Kab. Malang', lat: '-7.9265', lng: '112.7685', method: '20' };
+    let prayerTimesToday = { SUBUH: '03:47', TERBIT: '05:10', DZUHUR: '11:32', ASHAR: '14:58', MAGHRIB: '17:45', ISYA: '19:00' };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('installAppBtn').classList.remove('hidden');
+    });
+
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installAppBtn').classList.add('hidden');
+    }
+
+    if ('serviceWorker' in navigator && window.location.protocol === 'https:' && !window.location.hostname.includes('googleusercontent.com')) {
+      navigator.serviceWorker.register(`${SCRIPT_URL}?action=sw`).catch(() => {});
+    }
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
@@ -570,10 +574,7 @@
       document.getElementById('prayerLocationLabel').textContent = prayerConfig.lokasi;
     }
 
-    /* WAKTU SHOLAT LIVE SUKOLILO, JABUNG, MALANG */
-    function cleanTime(t) {
-      return String(t || '').replace(/\s*\(.*\)/, '').trim().slice(0, 5);
-    }
+    function cleanTime(t) { return String(t || '').replace(/\s*\(.*\)/, '').trim().slice(0, 5); }
 
     async function fetchPrayerTimes(notify = false) {
       const nowWib = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
@@ -591,18 +592,10 @@
           return;
         }
         const url = `https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${encodeURIComponent(prayerConfig.lat)}&longitude=${encodeURIComponent(prayerConfig.lng)}&method=${encodeURIComponent(prayerConfig.method)}`;
-        const res = await fetch(url);
-        const json = await res.json();
+        const json = await (await fetch(url)).json();
         if (json && json.code === 200 && json.data && json.data.timings) {
           const t = json.data.timings;
-          prayerTimesToday = {
-            SUBUH: cleanTime(t.Fajr),
-            TERBIT: cleanTime(t.Sunrise),
-            DZUHUR: cleanTime(t.Dhuhr),
-            ASHAR: cleanTime(t.Asr),
-            MAGHRIB: cleanTime(t.Maghrib),
-            ISYA: cleanTime(t.Isha)
-          };
+          prayerTimesToday = { SUBUH: cleanTime(t.Fajr), TERBIT: cleanTime(t.Sunrise), DZUHUR: cleanTime(t.Dhuhr), ASHAR: cleanTime(t.Asr), MAGHRIB: cleanTime(t.Maghrib), ISYA: cleanTime(t.Isha) };
           localStorage.setItem(cacheKey, JSON.stringify(prayerTimesToday));
           document.getElementById('prayerSourceMeta').textContent = `Live AlAdhan • Kemenag RI (${prayerConfig.lat}, ${prayerConfig.lng})`;
           if (notify) showToast('Jadwal sholat Sukolilo, Jabung diperbarui.');
@@ -634,9 +627,7 @@
       ];
       const nowMin = getWibMinutesNow();
       let nextKey = 'SUBUH';
-      for (const it of items) {
-        if (timeToMinutes(it.time) > nowMin) { nextKey = it.key; break; }
-      }
+      for (const it of items) { if (timeToMinutes(it.time) > nowMin) { nextKey = it.key; break; } }
 
       document.getElementById('prayerCardsGrid').innerHTML = items.map(it => {
         const isNext = it.key === nextKey;
@@ -654,13 +645,8 @@
     function quickSelectSholat(sholat) {
       document.getElementById('scanSholat').value = sholat;
       document.getElementById('manualSholat').value = sholat;
-      if (currentRole === 'GUEST') {
-        showToast(`Waktu ${sholat} dipilih. Masuk PIN untuk Scan QR.`);
-        openPinModal();
-      } else {
-        switchTab('scan');
-        showToast(`Scan QR diset ke ${sholat}`);
-      }
+      if (currentRole === 'GUEST') { showToast(`Waktu ${sholat} dipilih. Masuk PIN untuk Scan QR.`); openPinModal(); }
+      else { switchTab('scan'); showToast(`Scan QR diset ke ${sholat}`); }
     }
 
     function updatePrayerCountdown() {
@@ -674,13 +660,7 @@
         { key: 'ISYA', label: 'Isya', sec: timeToMinutes(prayerTimesToday.ISYA) * 60 }
       ];
       let target = schedule.find(s => s.sec > secNow);
-      let diff = 0;
-      if (target) {
-        diff = target.sec - secNow;
-      } else {
-        target = schedule[0];
-        diff = (24 * 3600 - secNow) + target.sec;
-      }
+      let diff = target ? target.sec - secNow : (target = schedule[0], (24 * 3600 - secNow) + target.sec);
       const h = String(Math.floor(diff / 3600)).padStart(2, '0');
       const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
       const s = String(diff % 60).padStart(2, '0');
@@ -689,8 +669,7 @@
     }
 
     function renderSholatBreakdown(perSholat) {
-      const wrap = document.getElementById('sholatBreakdown');
-      wrap.innerHTML = WAKTU_SHOLAT.map(w => {
+      document.getElementById('sholatBreakdown').innerHTML = WAKTU_SHOLAT.map(w => {
         const d = (perSholat && perSholat[w]) || { HADIR: 0, IZIN: 0, ALFA: 0 };
         const tot = d.HADIR + d.IZIN + d.ALFA;
         const pct = tot > 0 ? Math.round((d.HADIR / tot) * 100) : 0;
@@ -719,30 +698,15 @@
         document.getElementById('statPersen').textContent = `${sum.persentaseHadir || 0}%`;
         renderSholatBreakdown(sum.perSholat);
 
-        ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el && !el.value) el.value = sum.tanggalIso;
-        });
-        ['absFilterBulan', 'izinFilterBulan'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el && !el.value) el.value = sum.bulanPrefix;
-        });
+        ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = sum.tanggalIso; });
+        ['absFilterBulan', 'izinFilterBulan'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = sum.bulanPrefix; });
 
-        const tbody = document.getElementById('recentTableBody');
         const rows = sum.recentAbsensi || [];
-        tbody.innerHTML = rows.length ? rows.map(r => {
+        document.getElementById('recentTableBody').innerHTML = rows.length ? rows.map(r => {
           const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
-          return `<tr>
-            <td class="px-4 py-3 text-xs">${r.tanggal} ${r.jam}</td>
-            <td class="px-4 py-3 font-semibold">${r.idJamaah} — ${r.nama}</td>
-            <td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span></td>
-            <td class="px-4 py-3 text-xs text-slate-500">${r.metode}</td>
-          </tr>`;
+          return `<tr><td class="px-4 py-3 text-xs">${r.tanggal} ${r.jam}</td><td class="px-4 py-3 font-semibold">${r.idJamaah} — ${r.nama}</td><td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span></td><td class="px-4 py-3 text-xs text-slate-500">${r.metode}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada data bulan ini.</td></tr>';
-      } catch (e) {
-        showToast('Gagal memuat data dari Apps Script.', true);
-      }
+      } catch (e) { showToast('Gagal memuat data dari Apps Script.', true); }
     }
 
     async function loadRekap() {
@@ -760,16 +724,7 @@
     function renderRekapTable() {
       const q = (document.getElementById('rekapSearch').value || '').trim().toLowerCase();
       const list = (rekapCache && rekapCache.rows ? rekapCache.rows : []).filter(r => !q || r.idJamaah.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q));
-      const tb = document.getElementById('rekapTableBody');
-      tb.innerHTML = list.length ? list.map(r => `<tr>
-        <td class="px-4 py-3 font-mono font-bold text-teal-800">${r.idJamaah}</td>
-        <td class="px-4 py-3 font-semibold">${r.nama}</td>
-        <td class="px-4 py-3 text-slate-500 text-xs">${r.alamatKamar || '-'}</td>
-        <td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir}</td>
-        <td class="px-4 py-3 text-center font-bold text-sky-700">${r.izin}</td>
-        <td class="px-4 py-3 text-center font-bold text-rose-700">${r.alfa}</td>
-        <td class="px-4 py-3 text-center font-extrabold">${r.persenHadir}%</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap.</td></tr>';
+      document.getElementById('rekapTableBody').innerHTML = list.length ? list.map(r => `<tr><td class="px-4 py-3 font-mono font-bold text-teal-800">${r.idJamaah}</td><td class="px-4 py-3 font-semibold">${r.nama}</td><td class="px-4 py-3 text-slate-500 text-xs">${r.alamatKamar || '-'}</td><td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir}</td><td class="px-4 py-3 text-center font-bold text-sky-700">${r.izin}</td><td class="px-4 py-3 text-center font-bold text-rose-700">${r.alfa}</td><td class="px-4 py-3 text-center font-extrabold">${r.persenHadir}%</td></tr>`).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap.</td></tr>';
     }
 
     function exportRekapCsv() {
@@ -784,20 +739,13 @@
 
     function switchTab(tab) {
       const adminTabs = ['scan', 'manual', 'absensi-crud', 'sisa', 'jamaah', 'verifikasi-izin'];
-      if (adminTabs.includes(tab) && currentRole === 'GUEST') {
-        showToast('Silakan masuk PIN Pengurus terlebih dahulu.', true);
-        return openPinModal();
-      }
-      if (tab === 'settings' && currentRole !== 'SUPER_ADMIN') {
-        showToast('Menu ini khusus Super Admin.', true);
-        return openPinModal();
-      }
+      if (adminTabs.includes(tab) && currentRole === 'GUEST') { showToast('Silakan masuk PIN Pengurus terlebih dahulu.', true); return openPinModal(); }
+      if (tab === 'settings' && currentRole !== 'SUPER_ADMIN') { showToast('Menu ini khusus Super Admin.', true); return openPinModal(); }
       if (tab !== 'scan') stopScanner();
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       toggleSidebar(false);
-
       if (tab === 'rekap') loadRekap();
       if (tab === 'absensi-crud') loadAbsensiCrud();
       if (tab === 'jamaah') loadJamaah();
@@ -875,11 +823,11 @@
       absensiCache = res.data || [];
       document.getElementById('absCheckAll').checked = false;
       updateSelCount('abs-cb', 'absSelCount');
-      const tb = document.getElementById('absensiCrudBody');
-      tb.innerHTML = absensiCache.length ? absensiCache.map((r, idx) => {
+      document.getElementById('absensiCrudBody').innerHTML = absensiCache.length ? absensiCache.map((r, idx) => {
         const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
+        const rowKey = encodeURIComponent(`${r.timestamp}|${r.tanggalIso}|${r.idJamaah}|${r.waktuSholat}`);
         return `<tr>
-          <td class="px-3 py-3"><input type="checkbox" value="${r.rowIndex}" onchange="updateSelCount('abs-cb','absSelCount')" class="abs-cb w-4 h-4 accent-teal-700" /></td>
+          <td class="px-3 py-3"><input type="checkbox" value="${rowKey}" onchange="updateSelCount('abs-cb','absSelCount')" class="abs-cb w-4 h-4 accent-teal-700" /></td>
           <td class="px-4 py-3 text-xs font-semibold">${r.tanggalIso}<br><span class="text-slate-400">${r.jam}</span></td>
           <td class="px-4 py-3"><span class="font-mono text-xs">${r.idJamaah}</span><br><span class="font-bold">${r.nama}</span></td>
           <td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td>
@@ -918,10 +866,10 @@
     }
 
     async function deleteAbsensiSelected() {
-      const vals = getCheckedValues('abs-cb').map(Number);
-      if (!vals.length) return showToast('Centang dulu baris absensi yang ingin dihapus.', true);
-      if (!confirm(`Hapus ${vals.length} baris absensi terpilih secara permanen?`)) return;
-      const res = await apiPost({ action: 'deleteAbsensiBulk', rowIndexes: vals });
+      const keys = getCheckedValues('abs-cb').map(decodeURIComponent);
+      if (!keys.length) return showToast('Centang dulu baris absensi yang ingin dihapus.', true);
+      if (!confirm(`Hapus ${keys.length} baris absensi terpilih secara permanen?`)) return;
+      const res = await apiPost({ action: 'deleteAbsensiBulk', keys });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadAbsensiCrud(); loadInit();
     }
@@ -943,8 +891,7 @@
       jamaahCache = res.data || [];
       document.getElementById('jmhCheckAll').checked = false;
       updateSelCount('jmh-cb', 'jmhSelCount');
-      const wrap = document.getElementById('jamaahCards');
-      wrap.innerHTML = jamaahCache.map((j, idx) => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
+      document.getElementById('jamaahCards').innerHTML = jamaahCache.map((j, idx) => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-start gap-2.5">
             <input type="checkbox" value="${j.idJamaah}" onchange="updateSelCount('jmh-cb','jmhSelCount')" class="jmh-cb mt-1 w-4 h-4 accent-teal-700" />
@@ -966,12 +913,9 @@
 
     function openEditJamaah(idx) {
       const j = jamaahCache[idx]; if (!j) return;
-      document.getElementById('ejId').value = j.idJamaah;
-      document.getElementById('ejIdLabel').textContent = j.idJamaah;
-      document.getElementById('ejNama').value = j.nama;
-      document.getElementById('ejGender').value = j.gender || 'L';
-      document.getElementById('ejStatus').value = j.statusAktif || 'AKTIF';
-      document.getElementById('ejHp').value = j.noHp || '';
+      document.getElementById('ejId').value = j.idJamaah; document.getElementById('ejIdLabel').textContent = j.idJamaah;
+      document.getElementById('ejNama').value = j.nama; document.getElementById('ejGender').value = j.gender || 'L';
+      document.getElementById('ejStatus').value = j.statusAktif || 'AKTIF'; document.getElementById('ejHp').value = j.noHp || '';
       document.getElementById('ejKamar').value = j.alamatKamar || '';
       openModal('editJamaahModal');
     }
@@ -1011,8 +955,7 @@
       izinCache = res.data || [];
       document.getElementById('iznCheckAll').checked = false;
       updateSelCount('izn-cb', 'iznSelCount');
-      const tb = document.getElementById('izinTableBody');
-      tb.innerHTML = izinCache.length ? izinCache.map((x, idx) => `<tr>
+      document.getElementById('izinTableBody').innerHTML = izinCache.length ? izinCache.map((x, idx) => `<tr>
         <td class="px-3 py-3"><input type="checkbox" value="${x.idIzin}" onchange="updateSelCount('izn-cb','iznSelCount')" class="izn-cb w-4 h-4 accent-teal-700" /></td>
         <td class="px-4 py-3 text-xs font-bold">${x.tanggalIzin}<br><span class="text-teal-700">${x.waktuSholat}</span></td>
         <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${x.nama}</span></td>
@@ -1035,14 +978,10 @@
 
     function openEditIzin(idx) {
       const x = izinCache[idx]; if (!x) return;
-      document.getElementById('eiId').value = x.idIzin;
-      document.getElementById('eiIdLabel').textContent = x.idIzin;
-      document.getElementById('eiJamaah').value = x.idJamaah;
-      document.getElementById('eiNama').value = x.nama;
-      document.getElementById('eiTanggal').value = x.tanggalIzin;
-      document.getElementById('eiSholat').value = x.waktuSholat;
-      document.getElementById('eiStatus').value = x.statusVerifikasi || 'MENUNGGU';
-      document.getElementById('eiAlasan').value = x.alasan || '';
+      document.getElementById('eiId').value = x.idIzin; document.getElementById('eiIdLabel').textContent = x.idIzin;
+      document.getElementById('eiJamaah').value = x.idJamaah; document.getElementById('eiNama').value = x.nama;
+      document.getElementById('eiTanggal').value = x.tanggalIzin; document.getElementById('eiSholat').value = x.waktuSholat;
+      document.getElementById('eiStatus').value = x.statusVerifikasi || 'MENUNGGU'; document.getElementById('eiAlasan').value = x.alasan || '';
       document.getElementById('eiCatatan').value = x.catatanPengurus || '';
       openModal('editIzinModal');
     }
@@ -1105,9 +1044,7 @@
         newPinSuper: document.getElementById('setPinSuper').value.trim()
       });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message);
-      localStorage.clear();
-      loadInit();
+      showToast(res.message); localStorage.clear(); loadInit();
     }
 
     setInterval(() => {
