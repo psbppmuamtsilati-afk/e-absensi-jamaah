@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Absensi Sholat Berjamaah — QR</title>
+  <title>E-Absensi Sholat Berjamaah — Dashboard & Rekap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -13,6 +13,10 @@
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     .nav-item.active { background-color: #0f766e; color: #ffffff; }
     #qr-reader video { border-radius: 0.75rem; object-fit: cover; }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col lg:flex-row">
@@ -55,7 +59,8 @@
     </div>
 
     <nav class="p-3 space-y-1 flex-1 overflow-y-auto text-sm font-semibold">
-      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Dasbor &amp; Rekap</button>
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Dashboard</button>
+      <button onclick="switchTab('rekap')" data-tab="rekap" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Rekap Jamaah</button>
       <button onclick="switchTab('izin-form')" data-tab="izin-form" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Form Perizinan</button>
 
       <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400">Pengurus</div>
@@ -89,19 +94,19 @@
 
   <!-- MAIN -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium no-print"></div>
 
     <!-- DASHBOARD -->
     <section id="tab-dashboard" class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-2xl font-extrabold">Dasbor Kehadiran Sholat</h2>
+          <h2 class="text-2xl font-extrabold">Dashboard Kehadiran Sholat</h2>
           <p id="todayDateLabel" class="text-sm text-slate-500">Memuat...</p>
         </div>
         <button onclick="loadInit()" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold">Muat Ulang</button>
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200">
           <p class="text-xs text-slate-500 font-semibold">Jamaah Aktif</p>
           <p id="statTotal" class="text-2xl font-extrabold mt-1">0</p>
@@ -118,8 +123,19 @@
           <p class="text-xs text-rose-700 font-semibold">ALFA Hari Ini</p>
           <p id="statAlfa" class="text-2xl font-extrabold text-rose-700 mt-1">0</p>
         </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 col-span-2 lg:col-span-1">
+          <p class="text-xs text-teal-700 font-semibold">% Kehadiran</p>
+          <p id="statPersen" class="text-2xl font-extrabold text-teal-700 mt-1">0%</p>
+        </div>
       </div>
 
+      <!-- DISTRIBUSI 5 WAKTU SHOLAT -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+        <h3 class="font-bold text-slate-900">Ringkasan per Waktu Sholat (Hari Ini)</h3>
+        <div id="sholatBreakdown" class="grid sm:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- ABSENSI TERBARU -->
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 font-bold">Absensi Terbaru</div>
         <div class="overflow-x-auto">
@@ -134,6 +150,77 @@
               </tr>
             </thead>
             <tbody id="recentTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REKAP JAMAAH (HARIAN / MINGGUAN / BULANAN) -->
+    <section id="tab-rekap" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-extrabold">Rekap Jamaah</h2>
+          <p id="rekapPeriodeLabel" class="text-sm text-slate-500">Filter Harian, Mingguan, atau Bulanan</p>
+        </div>
+        <div class="flex gap-2 no-print">
+          <button onclick="exportRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Export CSV</button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Cetak</button>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end no-print">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Periode</label>
+          <select id="rekapPeriod" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
+            <option value="harian">Harian</option>
+            <option value="mingguan">Mingguan</option>
+            <option value="bulanan">Bulanan</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acuan</label>
+          <input id="rekapTanggal" type="date" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
+          <select id="rekapSholat" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
+            <option value="SEMUA">SEMUA (5 Waktu)</option>
+            <option value="SUBUH">SUBUH</option>
+            <option value="DZUHUR">DZUHUR</option>
+            <option value="ASHAR">ASHAR</option>
+            <option value="MAGHRIB">MAGHRIB</option>
+            <option value="ISYA">ISYA</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Cari Jamaah</label>
+          <input id="rekapSearch" type="text" oninput="renderRekapTable()" placeholder="ID atau Nama..." class="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <button onclick="loadRekap()" class="py-2 px-4 rounded-xl bg-teal-700 text-white text-sm font-bold">Terapkan</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-3.5 rounded-xl border"><p class="text-xs text-slate-500">Total Tercatat</p><p id="rkTotal" class="text-xl font-extrabold">0</p></div>
+        <div class="bg-white p-3.5 rounded-xl border"><p class="text-xs text-emerald-700">HADIR</p><p id="rkHadir" class="text-xl font-extrabold text-emerald-700">0</p></div>
+        <div class="bg-white p-3.5 rounded-xl border"><p class="text-xs text-sky-700">IZIN</p><p id="rkIzin" class="text-xl font-extrabold text-sky-700">0</p></div>
+        <div class="bg-white p-3.5 rounded-xl border"><p class="text-xs text-rose-700">ALFA</p><p id="rkAlfa" class="text-xl font-extrabold text-rose-700">0</p></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Nama Jamaah</th>
+                <th class="px-4 py-3">Kamar</th>
+                <th class="px-4 py-3 text-center text-emerald-700">HADIR</th>
+                <th class="px-4 py-3 text-center text-sky-700">IZIN</th>
+                <th class="px-4 py-3 text-center text-rose-700">ALFA</th>
+                <th class="px-4 py-3 text-center">% Hadir</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -338,14 +425,14 @@
 
     let currentRole = 'GUEST';
     let currentPin = '';
-    let appSettings = {};
     let html5Qr = null;
     let lastScanLock = 0;
+    let rekapCache = null;
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${isErr ? 'bg-rose-700' : 'bg-slate-900'}`;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white no-print ${isErr ? 'bg-rose-700' : 'bg-slate-900'}`;
       el.classList.remove('hidden');
       clearTimeout(window._t);
       window._t = setTimeout(() => el.classList.add('hidden'), 3500);
@@ -384,30 +471,46 @@
     }
 
     function applyBranding(s) {
-      appSettings = s || {};
       const title = s.namaLembaga || 'Pondok Pesantren';
       const sub = s.subtitleLembaga || 'E-Absensi Sholat QR';
       document.getElementById('sidebarTitle').textContent = title;
       document.getElementById('mobileTitle').textContent = title;
       document.getElementById('sidebarSubtitle').textContent = sub;
-
       ['sidebarLogo', 'mobileLogo'].forEach(id => {
         const img = document.getElementById(id);
         const fb = document.getElementById(id + 'Fallback');
-        if (s.logoUrl) {
-          img.src = s.logoUrl;
-          img.classList.remove('hidden');
-          fb.classList.add('hidden');
-        } else {
-          img.classList.add('hidden');
-          fb.classList.remove('hidden');
-        }
+        if (s.logoUrl) { img.src = s.logoUrl; img.classList.remove('hidden'); fb.classList.add('hidden'); }
+        else { img.classList.add('hidden'); fb.classList.remove('hidden'); }
       });
-
       document.getElementById('setNama').value = title;
       document.getElementById('setSubtitle').value = sub;
       document.getElementById('setLogoUrl').value = s.logoUrl || '';
-      document.getElementById('setBatas').value = s.batasBaris || 150;
+      document.getElementById('setBatas').value = s.batasBaris || 200;
+    }
+
+    function renderSholatBreakdown(perSholat) {
+      const wrap = document.getElementById('sholatBreakdown');
+      wrap.innerHTML = WAKTU_SHOLAT.map(w => {
+        const d = (perSholat && perSholat[w]) || { HADIR: 0, IZIN: 0, ALFA: 0 };
+        const tot = d.HADIR + d.IZIN + d.ALFA;
+        const pct = tot > 0 ? Math.round((d.HADIR / tot) * 100) : 0;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-teal-800">${w}</span>
+              <span class="text-[11px] font-bold text-slate-500">${pct}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div class="h-full bg-emerald-600" style="width:${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-semibold">
+              <span class="text-emerald-700">H:${d.HADIR}</span>
+              <span class="text-sky-700">I:${d.IZIN}</span>
+              <span class="text-rose-700">A:${d.ALFA}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     async function loadInit() {
@@ -422,9 +525,11 @@
         document.getElementById('statHadir').textContent = sum.hadirHariIni;
         document.getElementById('statIzin').textContent = sum.izinHariIni;
         document.getElementById('statAlfa').textContent = sum.alfaHariIni;
+        document.getElementById('statPersen').textContent = `${sum.persentaseHadir || 0}%`;
+        renderSholatBreakdown(sum.perSholat);
 
         const todayIso = sum.tanggalIso;
-        ['izinTanggal', 'manualTanggal', 'sisaTanggal'].forEach(id => {
+        ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.value) el.value = todayIso;
         });
@@ -448,6 +553,65 @@
       }
     }
 
+    async function loadRekap() {
+      const period = document.getElementById('rekapPeriod').value;
+      const tanggal = document.getElementById('rekapTanggal').value;
+      const waktuSholat = document.getElementById('rekapSholat').value;
+      const res = await apiGet({ action: 'rekap', period, tanggal, waktuSholat });
+      if (!res.ok) return showToast(res.error, true);
+
+      rekapCache = res.data;
+      document.getElementById('rekapPeriodeLabel').textContent =
+        `Periode: ${res.data.period.toUpperCase()} (${res.data.label}) • Sholat: ${res.data.waktuSholat}`;
+      document.getElementById('rkTotal').textContent = res.data.totals.semua;
+      document.getElementById('rkHadir').textContent = res.data.totals.hadir;
+      document.getElementById('rkIzin').textContent = res.data.totals.izin;
+      document.getElementById('rkAlfa').textContent = res.data.totals.alfa;
+      renderRekapTable();
+    }
+
+    function renderRekapTable() {
+      const q = (document.getElementById('rekapSearch').value || '').trim().toLowerCase();
+      const list = (rekapCache && rekapCache.rows ? rekapCache.rows : []).filter(r =>
+        !q || r.idJamaah.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q)
+      );
+      const tb = document.getElementById('rekapTableBody');
+      tb.innerHTML = list.length ? list.map(r => `
+        <tr>
+          <td class="px-4 py-3 font-mono font-bold text-teal-800">${r.idJamaah}</td>
+          <td class="px-4 py-3 font-semibold">${r.nama}</td>
+          <td class="px-4 py-3 text-slate-500 text-xs">${r.alamatKamar || '-'}</td>
+          <td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir}</td>
+          <td class="px-4 py-3 text-center font-bold text-sky-700">${r.izin}</td>
+          <td class="px-4 py-3 text-center font-bold text-rose-700">${r.alfa}</td>
+          <td class="px-4 py-3 text-center font-extrabold">${r.persenHadir}%</td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap.</td></tr>';
+    }
+
+    function exportRekapCsv() {
+      if (!rekapCache || !rekapCache.rows || !rekapCache.rows.length) {
+        return showToast('Tidak ada data rekap untuk di-export.', true);
+      }
+      const header = ['ID_JAMAAH', 'NAMA', 'KAMAR', 'HADIR', 'IZIN', 'ALFA', 'TOTAL', 'PERSEN_HADIR'];
+      const lines = [header.join(',')];
+      rekapCache.rows.forEach(r => {
+        lines.push([
+          r.idJamaah,
+          `"${String(r.nama).replace(/"/g, '""')}"`,
+          `"${String(r.alamatKamar || '').replace(/"/g, '""')}"`,
+          r.hadir, r.izin, r.alfa, r.total, `${r.persenHadir}%`
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rekap-${rekapCache.period}-${rekapCache.startIso}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     function switchTab(tab) {
       const adminTabs = ['scan', 'manual', 'sisa', 'jamaah', 'verifikasi-izin'];
       if (adminTabs.includes(tab) && currentRole === 'GUEST') {
@@ -458,7 +622,6 @@
         showToast('Menu ini khusus Super Admin.', true);
         return openPinModal();
       }
-
       if (tab !== 'scan') stopScanner();
 
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
@@ -466,6 +629,7 @@
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       toggleSidebar(false);
 
+      if (tab === 'rekap') loadRekap();
       if (tab === 'jamaah') loadJamaah();
       if (tab === 'verifikasi-izin') loadIzin();
       if (tab === 'sisa') loadSisa();
@@ -474,21 +638,18 @@
     function openPinModal() {
       document.getElementById('pinInput').value = '';
       const m = document.getElementById('pinModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
     function closePinModal() {
       const m = document.getElementById('pinModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      m.classList.add('hidden'); m.classList.remove('flex');
     }
 
     async function submitPin() {
       const pin = document.getElementById('pinInput').value.trim();
       const res = await apiPost({ action: 'verifyPin', pin });
       if (!res.ok) return showToast(res.error, true);
-      currentPin = pin;
-      currentRole = res.role;
+      currentPin = pin; currentRole = res.role;
       document.getElementById('roleDisplay').textContent = res.label;
       document.getElementById('mobileRoleBadge').textContent = res.label;
       document.getElementById('authBtn').classList.add('hidden');
@@ -499,8 +660,7 @@
 
     function logout() {
       stopScanner();
-      currentPin = '';
-      currentRole = 'GUEST';
+      currentPin = ''; currentRole = 'GUEST';
       document.getElementById('roleDisplay').textContent = 'Mode Tamu';
       document.getElementById('mobileRoleBadge').textContent = 'Mode Tamu';
       document.getElementById('authBtn').classList.remove('hidden');
@@ -519,8 +679,7 @@
         alasan: document.getElementById('izinAlasan').value.trim()
       });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message);
-      e.target.reset();
+      showToast(res.message); e.target.reset();
     }
 
     async function startScanner() {
@@ -534,7 +693,6 @@
             const now = Date.now();
             if (now - lastScanLock < 2000) return;
             lastScanLock = now;
-
             const idJamaah = decodedText.trim().toUpperCase();
             const waktuSholat = document.getElementById('scanSholat').value;
             const res = await apiPost({ action: 'scanAbsen', idJamaah, waktuSholat });
@@ -598,9 +756,7 @@
       const waktuSholat = document.getElementById('sisaSholat').value;
       const res = await apiPost({ action: 'finalizeSisaAlfa', tanggal, waktuSholat });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message);
-      loadSisa();
-      loadInit();
+      showToast(res.message); loadSisa(); loadInit();
     }
 
     async function loadJamaah() {
@@ -631,9 +787,7 @@
         alamatKamar: document.getElementById('jmhKamar').value.trim()
       });
       if (!res.ok) return showToast(res.error, true);
-      showToast(`Jamaah ${res.idJamaah} ditambahkan`);
-      e.target.reset();
-      loadJamaah();
+      showToast(`Jamaah ${res.idJamaah} ditambahkan`); e.target.reset(); loadJamaah();
     }
 
     async function loadIzin() {
@@ -657,9 +811,7 @@
     async function verifIzin(idIzin, keputusan) {
       const res = await apiPost({ action: 'verifikasiIzin', idIzin, keputusan });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message);
-      loadIzin();
-      loadInit();
+      showToast(res.message); loadIzin(); loadInit();
     }
 
     function compressLogoFile(e) {
@@ -672,11 +824,10 @@
           const canvas = document.createElement('canvas');
           const max = 160;
           const ratio = Math.min(max / img.width, max / img.height, 1);
-          canvas.width = img.width * ratio;
-          canvas.height = img.height * ratio;
+          canvas.width = img.width * ratio; canvas.height = img.height * ratio;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-          if (dataUrl.length > 45000) return showToast('Logo masih terlalu besar, pakai URL HTTPS.', true);
+          if (dataUrl.length > 45000) return showToast('Logo terlalu besar, pakai URL HTTPS.', true);
           document.getElementById('setLogoUrl').value = dataUrl;
         };
         img.src = reader.result;
@@ -696,8 +847,7 @@
         newPinSuper: document.getElementById('setPinSuper').value.trim()
       });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message);
-      loadInit();
+      showToast(res.message); loadInit();
     }
 
     setInterval(() => {
