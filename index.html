@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Absensi Sholat Berjamaah — CRUD PIN</title>
+  <title>E-Absensi Sholat Berjamaah — Bulk & Filter 1 Bulan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -71,7 +71,7 @@
         <span>Input Manual</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
       <button onclick="switchTab('absensi-crud')" data-tab="absensi-crud" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
-        <span>Kelola Absensi (Edit/Hapus)</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
+        <span>Kelola Absensi</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
       <button onclick="switchTab('sisa')" data-tab="sisa" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
         <span>Sisa Belum Scan (ALFA)</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
@@ -123,7 +123,10 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 font-bold">Absensi Terbaru</div>
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <span class="font-bold">Absensi Terbaru (Bulan Berjalan)</span>
+          <span class="text-xs text-slate-400">Data bulan lalu otomatis disembunyikan</span>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
@@ -135,12 +138,12 @@
       </div>
     </section>
 
-    <!-- REKAP JAMAAH -->
+    <!-- REKAP JAMAAH (DEFAULT 1 BULAN, BISA FILTER BULAN LAMA) -->
     <section id="tab-rekap" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-2xl font-extrabold">Rekap Jamaah</h2>
-          <p id="rekapPeriodeLabel" class="text-sm text-slate-500">Filter Harian, Mingguan, atau Bulanan</p>
+          <p id="rekapPeriodeLabel" class="text-sm text-slate-500">Default bulan berjalan — ubah tanggal untuk melihat bulan sebelumnya</p>
         </div>
         <div class="flex gap-2 no-print">
           <button onclick="exportRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Export CSV</button>
@@ -152,9 +155,9 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Periode</label>
           <select id="rekapPeriod" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
-            <option value="harian">Harian</option>
+            <option value="bulanan">Bulanan (Default)</option>
             <option value="mingguan">Mingguan</option>
-            <option value="bulanan">Bulanan</option>
+            <option value="harian">Harian</option>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acuan</label><input id="rekapTanggal" type="date" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
@@ -241,17 +244,43 @@
       </form>
     </section>
 
-    <!-- KELOLA ABSENSI (EDIT & HAPUS) -->
-    <section id="tab-absensi-crud" class="hidden space-y-5">
-      <div class="flex items-center justify-between">
-        <h2 class="text-2xl font-extrabold">Kelola Absensi (Edit &amp; Hapus)</h2>
-        <button onclick="loadAbsensiCrud()" class="px-3.5 py-2 rounded-lg bg-white border text-xs font-bold">Refresh</button>
+    <!-- KELOLA ABSENSI (FILTER BULAN + PILIH BANYAK HAPUS) -->
+    <section id="tab-absensi-crud" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-2xl font-extrabold">Kelola Absensi (Edit &amp; Hapus Banyak)</h2>
+        <button onclick="deleteAbsensiSelected()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">Hapus Terpilih (<span id="absSelCount">0</span>)</button>
       </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Filter Bulan (kosong = bulan ini)</label>
+          <input id="absFilterBulan" type="month" onchange="loadAbsensiCrud()" class="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
+          <select id="absFilterSholat" onchange="loadAbsensiCrud()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
+            <option value="SEMUA">SEMUA</option>
+            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Cari ID / Nama</label>
+          <input id="absFilterQ" type="text" placeholder="Ketik lalu klik Filter..." class="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="loadAbsensiCrud()" class="flex-1 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Filter</button>
+          <button onclick="loadAbsensiCrud('ALL')" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Tampil Semua</button>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Sholat</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Aksi</th></tr>
+              <tr>
+                <th class="px-3 py-3 w-10"><input id="absCheckAll" type="checkbox" onchange="toggleCheckAll('abs-cb', this.checked, 'absSelCount')" class="w-4 h-4 accent-teal-700" /></th>
+                <th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Sholat</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Aksi</th>
+              </tr>
             </thead>
             <tbody id="absensiCrudBody" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -276,9 +305,19 @@
       </div>
     </section>
 
-    <!-- DATA & KARTU QR (EDIT & HAPUS) -->
-    <section id="tab-jamaah" class="hidden space-y-5">
-      <h2 class="text-2xl font-extrabold">Data &amp; Kartu QR Jamaah</h2>
+    <!-- DATA & KARTU QR (PILIH BANYAK HAPUS) -->
+    <section id="tab-jamaah" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-2xl font-extrabold">Data &amp; Kartu QR Jamaah</h2>
+        <div class="flex items-center gap-2">
+          <label class="flex items-center gap-1.5 text-xs font-bold bg-white border px-3 py-2 rounded-xl cursor-pointer">
+            <input id="jmhCheckAll" type="checkbox" onchange="toggleCheckAll('jmh-cb', this.checked, 'jmhSelCount')" class="w-4 h-4 accent-teal-700" />
+            Pilih Semua
+          </label>
+          <button onclick="deleteJamaahSelected()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">Hapus Terpilih (<span id="jmhSelCount">0</span>)</button>
+        </div>
+      </div>
+
       <form onsubmit="addJamaahForm(event)" class="bg-white p-5 rounded-2xl border border-slate-200 grid sm:grid-cols-5 gap-3">
         <input id="jmhNama" type="text" required placeholder="Nama Jamaah *" class="px-3 py-2 rounded-xl border text-sm sm:col-span-2" />
         <select id="jmhGender" class="px-3 py-2 rounded-xl border text-sm bg-white"><option value="L">Laki-laki (L)</option><option value="P">Perempuan (P)</option></select>
@@ -288,17 +327,37 @@
       <div id="jamaahCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- VERIFIKASI & EDIT IZIN -->
-    <section id="tab-verifikasi-izin" class="hidden space-y-5">
-      <h2 class="text-2xl font-extrabold">Verifikasi, Edit &amp; Hapus Izin</h2>
-      <p class="text-sm text-slate-500">ACC otomatis mencatat <strong>IZIN</strong>. Tolak otomatis mencatat <strong>ALFA</strong>.</p>
+    <!-- VERIFIKASI & EDIT IZIN (FILTER BULAN + PILIH BANYAK HAPUS) -->
+    <section id="tab-verifikasi-izin" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-extrabold">Verifikasi, Edit &amp; Hapus Banyak Izin</h2>
+          <p class="text-sm text-slate-500">ACC otomatis mencatat <strong>IZIN</strong>. Tolak otomatis mencatat <strong>ALFA</strong>.</p>
+        </div>
+        <button onclick="deleteIzinSelected()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">Hapus Terpilih (<span id="iznSelCount">0</span>)</button>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-end">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Filter Bulan (kosong = bulan ini)</label>
+          <input id="izinFilterBulan" type="month" onchange="loadIzin()" class="px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <button onclick="loadIzin()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Filter</button>
+        <button onclick="loadIzin('ALL')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Tampil Semua</button>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th class="px-4 py-3">Tanggal &amp; Sholat</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Alasan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th></tr>
-          </thead>
-          <tbody id="izinTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-3 py-3 w-10"><input id="iznCheckAll" type="checkbox" onchange="toggleCheckAll('izn-cb', this.checked, 'iznSelCount')" class="w-4 h-4 accent-teal-700" /></th>
+                <th class="px-4 py-3">Tanggal &amp; Sholat</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Alasan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="izinTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -329,7 +388,7 @@
       <h3 class="text-lg font-extrabold">Masuk Pengurus / Super Admin</h3>
       <input id="pinInput" type="password" placeholder="Masukkan PIN" class="w-full px-4 py-2.5 rounded-xl border text-center tracking-widest font-bold" />
       <div class="flex gap-2">
-        <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 font-bold text-sm">Batal</button>
+        <button onclick="closeModal('pinModal')" class="flex-1 py-2.5 rounded-xl bg-slate-200 font-bold text-sm">Batal</button>
         <button onclick="submitPin()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Masuk</button>
       </div>
     </div>
@@ -361,18 +420,8 @@
       <input id="eaRowIndex" type="hidden" />
       <div><label class="text-xs font-bold text-slate-600">Tanggal</label><input id="eaTanggal" type="date" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
       <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="text-xs font-bold text-slate-600">Waktu Sholat</label>
-          <select id="eaSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
-            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
-          </select>
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Status</label>
-          <select id="eaStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
-            <option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
-          </select>
-        </div>
+        <div><label class="text-xs font-bold text-slate-600">Waktu Sholat</label><select id="eaSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white"><option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option></select></div>
+        <div><label class="text-xs font-bold text-slate-600">Status</label><select id="eaStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold"><option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option></select></div>
       </div>
       <div><label class="text-xs font-bold text-slate-600">Keterangan</label><input id="eaKet" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
       <div class="flex gap-2 pt-2">
@@ -386,24 +435,12 @@
   <div id="editIzinModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <h3 class="text-lg font-extrabold">Edit Perizinan <span id="eiIdLabel" class="text-teal-700 font-mono"></span></h3>
-      <input id="eiId" type="hidden" />
-      <input id="eiJamaah" type="hidden" />
-      <input id="eiNama" type="hidden" />
+      <input id="eiId" type="hidden" /><input id="eiJamaah" type="hidden" /><input id="eiNama" type="hidden" />
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-xs font-bold text-slate-600">Tanggal</label><input id="eiTanggal" type="date" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Waktu Sholat</label>
-          <select id="eiSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
-            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
-          </select>
-        </div>
+        <div><label class="text-xs font-bold text-slate-600">Waktu Sholat</label><select id="eiSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white"><option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option></select></div>
       </div>
-      <div>
-        <label class="text-xs font-bold text-slate-600">Status Verifikasi</label>
-        <select id="eiStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
-          <option value="MENUNGGU">MENUNGGU</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
-        </select>
-      </div>
+      <div><label class="text-xs font-bold text-slate-600">Status Verifikasi</label><select id="eiStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold"><option value="MENUNGGU">MENUNGGU</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option></select></div>
       <div><label class="text-xs font-bold text-slate-600">Alasan</label><input id="eiAlasan" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
       <div><label class="text-xs font-bold text-slate-600">Catatan Pengurus</label><input id="eiCatatan" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
       <div class="flex gap-2 pt-2">
@@ -425,6 +462,7 @@
     let jamaahCache = [];
     let absensiCache = [];
     let izinCache = [];
+    let activeBulanPrefix = '';
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
@@ -444,6 +482,19 @@
       const open = typeof force === 'boolean' ? force : sb.classList.contains('-translate-x-full');
       sb.classList.toggle('-translate-x-full', !open);
       bd.classList.toggle('hidden', !open);
+    }
+
+    /* UTILITAS PILIH BANYAK */
+    function toggleCheckAll(className, checked, countId) {
+      document.querySelectorAll('.' + className).forEach(cb => cb.checked = checked);
+      updateSelCount(className, countId);
+    }
+    function updateSelCount(className, countId) {
+      const n = document.querySelectorAll('.' + className + ':checked').length;
+      document.getElementById(countId).textContent = n;
+    }
+    function getCheckedValues(className) {
+      return Array.from(document.querySelectorAll('.' + className + ':checked')).map(cb => cb.value);
     }
 
     async function apiPost(payload) {
@@ -481,7 +532,7 @@
       document.getElementById('setNama').value = title;
       document.getElementById('setSubtitle').value = sub;
       document.getElementById('setLogoUrl').value = s.logoUrl || '';
-      document.getElementById('setBatas').value = s.batasBaris || 200;
+      document.getElementById('setBatas').value = s.batasBaris || 500;
     }
 
     function renderSholatBreakdown(perSholat) {
@@ -504,6 +555,7 @@
         if (!data.ok) return showToast(data.error, true);
         applyBranding(data.settings);
         const sum = data.summary;
+        activeBulanPrefix = sum.bulanPrefix;
         document.getElementById('todayDateLabel').textContent = `${sum.tanggalIndo} • ${sum.jamWib} WIB`;
         document.getElementById('statTotal').textContent = sum.totalJamaah;
         document.getElementById('statHadir').textContent = sum.hadirHariIni;
@@ -515,6 +567,10 @@
         ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.value) el.value = sum.tanggalIso;
+        });
+        ['absFilterBulan', 'izinFilterBulan'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el && !el.value) el.value = sum.bulanPrefix;
         });
 
         const tbody = document.getElementById('recentTableBody');
@@ -528,7 +584,7 @@
             <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span></td>
             <td class="px-4 py-3 text-xs text-slate-500">${r.metode}</td>
           </tr>`;
-        }).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada data.</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada data bulan ini.</td></tr>';
       } catch (e) {
         showToast('Gagal memuat data dari Apps Script.', true);
       }
@@ -600,7 +656,6 @@
     }
 
     function openPinModal() { document.getElementById('pinInput').value = ''; openModal('pinModal'); }
-    function closePinModal() { closeModal('pinModal'); }
 
     async function submitPin() {
       const pin = document.getElementById('pinInput').value.trim();
@@ -611,7 +666,7 @@
       document.getElementById('mobileRoleBadge').textContent = res.label;
       document.getElementById('authBtn').classList.add('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
-      closePinModal();
+      closeModal('pinModal');
       showToast(`Masuk sebagai ${res.label}`);
     }
 
@@ -664,14 +719,24 @@
       showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit();
     }
 
-    /* ABSENSI CRUD */
-    async function loadAbsensiCrud() {
-      const res = await apiGet({ action: 'absensi' });
+    /* ABSENSI CRUD + FILTER BULAN + BULK DELETE */
+    async function loadAbsensiCrud(forceMode) {
+      const bulan = forceMode === 'ALL' ? 'ALL' : (document.getElementById('absFilterBulan').value || activeBulanPrefix);
+      const res = await apiGet({
+        action: 'absensi',
+        bulan,
+        waktuSholat: document.getElementById('absFilterSholat').value,
+        q: document.getElementById('absFilterQ').value.trim()
+      });
       absensiCache = res.data || [];
+      document.getElementById('absCheckAll').checked = false;
+      updateSelCount('abs-cb', 'absSelCount');
+
       const tb = document.getElementById('absensiCrudBody');
       tb.innerHTML = absensiCache.length ? absensiCache.map((r, idx) => {
         const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
         return `<tr>
+          <td class="px-3 py-3"><input type="checkbox" value="${r.rowIndex}" onchange="updateSelCount('abs-cb','absSelCount')" class="abs-cb w-4 h-4 accent-teal-700" /></td>
           <td class="px-4 py-3 text-xs font-semibold">${r.tanggalIso}<br><span class="text-slate-400">${r.jam}</span></td>
           <td class="px-4 py-3"><span class="font-mono text-xs">${r.idJamaah}</span><br><span class="font-bold">${r.nama}</span></td>
           <td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td>
@@ -682,12 +747,11 @@
             <button onclick="deleteAbsensi(${r.rowIndex})" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
           </td>
         </tr>`;
-      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada data absensi.</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data absensi pada filter ini.</td></tr>';
     }
 
     function openEditAbsensi(idx) {
-      const r = absensiCache[idx];
-      if (!r) return;
+      const r = absensiCache[idx]; if (!r) return;
       document.getElementById('eaRowIndex').value = r.rowIndex;
       document.getElementById('eaNamaLabel').textContent = `${r.idJamaah} — ${r.nama}`;
       document.getElementById('eaTanggal').value = r.tanggalIso;
@@ -698,14 +762,7 @@
     }
 
     async function saveEditAbsensi() {
-      const res = await apiPost({
-        action: 'updateAbsensi',
-        rowIndex: Number(document.getElementById('eaRowIndex').value),
-        tanggalIso: document.getElementById('eaTanggal').value,
-        waktuSholat: document.getElementById('eaSholat').value,
-        status: document.getElementById('eaStatus').value,
-        keterangan: document.getElementById('eaKet').value.trim()
-      });
+      const res = await apiPost({ action: 'updateAbsensi', rowIndex: Number(document.getElementById('eaRowIndex').value), tanggalIso: document.getElementById('eaTanggal').value, waktuSholat: document.getElementById('eaSholat').value, status: document.getElementById('eaStatus').value, keterangan: document.getElementById('eaKet').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); closeModal('editAbsensiModal'); loadAbsensiCrud(); loadInit();
     }
@@ -713,6 +770,15 @@
     async function deleteAbsensi(rowIndex) {
       if (!confirm('Hapus baris absensi ini?')) return;
       const res = await apiPost({ action: 'deleteAbsensi', rowIndex });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadAbsensiCrud(); loadInit();
+    }
+
+    async function deleteAbsensiSelected() {
+      const vals = getCheckedValues('abs-cb').map(Number);
+      if (!vals.length) return showToast('Centang dulu baris absensi yang ingin dihapus.', true);
+      if (!confirm(`Hapus ${vals.length} baris absensi terpilih secara permanen?`)) return;
+      const res = await apiPost({ action: 'deleteAbsensiBulk', rowIndexes: vals });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadAbsensiCrud(); loadInit();
     }
@@ -730,17 +796,23 @@
       showToast(res.message); loadSisa(); loadInit();
     }
 
-    /* JAMAAH CRUD */
+    /* JAMAAH CRUD + BULK DELETE */
     async function loadJamaah() {
       const res = await apiGet({ action: 'jamaah' });
       jamaahCache = res.data || [];
+      document.getElementById('jmhCheckAll').checked = false;
+      updateSelCount('jmh-cb', 'jmhSelCount');
+
       const wrap = document.getElementById('jamaahCards');
       wrap.innerHTML = jamaahCache.map((j, idx) => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
         <div class="flex items-start justify-between gap-2">
-          <div>
-            <p class="text-xs font-mono font-bold text-teal-700">${j.idJamaah} • <span class="${j.statusAktif === 'AKTIF' ? 'text-emerald-700' : 'text-rose-600'}">${j.statusAktif}</span></p>
-            <p class="font-bold text-slate-900">${j.nama}</p>
-            <p class="text-xs text-slate-500">${j.alamatKamar || '-'} ${j.noHp ? '• ' + j.noHp : ''}</p>
+          <div class="flex items-start gap-2.5">
+            <input type="checkbox" value="${j.idJamaah}" onchange="updateSelCount('jmh-cb','jmhSelCount')" class="jmh-cb mt-1 w-4 h-4 accent-teal-700" />
+            <div>
+              <p class="text-xs font-mono font-bold text-teal-700">${j.idJamaah} • <span class="${j.statusAktif === 'AKTIF' ? 'text-emerald-700' : 'text-rose-600'}">${j.statusAktif}</span></p>
+              <p class="font-bold text-slate-900">${j.nama}</p>
+              <p class="text-xs text-slate-500">${j.alamatKamar || '-'} ${j.noHp ? '• ' + j.noHp : ''}</p>
+            </div>
           </div>
           <div id="qr-${idx}" class="shrink-0"></div>
         </div>
@@ -753,8 +825,7 @@
     }
 
     function openEditJamaah(idx) {
-      const j = jamaahCache[idx];
-      if (!j) return;
+      const j = jamaahCache[idx]; if (!j) return;
       document.getElementById('ejId').value = j.idJamaah;
       document.getElementById('ejIdLabel').textContent = j.idJamaah;
       document.getElementById('ejNama').value = j.nama;
@@ -766,15 +837,7 @@
     }
 
     async function saveEditJamaah() {
-      const res = await apiPost({
-        action: 'updateJamaah',
-        idJamaah: document.getElementById('ejId').value,
-        nama: document.getElementById('ejNama').value.trim(),
-        gender: document.getElementById('ejGender').value,
-        statusAktif: document.getElementById('ejStatus').value,
-        noHp: document.getElementById('ejHp').value.trim(),
-        alamatKamar: document.getElementById('ejKamar').value.trim()
-      });
+      const res = await apiPost({ action: 'updateJamaah', idJamaah: document.getElementById('ejId').value, nama: document.getElementById('ejNama').value.trim(), gender: document.getElementById('ejGender').value, statusAktif: document.getElementById('ejStatus').value, noHp: document.getElementById('ejHp').value.trim(), alamatKamar: document.getElementById('ejKamar').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); closeModal('editJamaahModal'); loadJamaah(); loadInit();
     }
@@ -786,6 +849,15 @@
       showToast(res.message); loadJamaah(); loadInit();
     }
 
+    async function deleteJamaahSelected() {
+      const ids = getCheckedValues('jmh-cb');
+      if (!ids.length) return showToast('Centang dulu jamaah yang ingin dihapus.', true);
+      if (!confirm(`Hapus ${ids.length} data jamaah terpilih secara permanen?`)) return;
+      const res = await apiPost({ action: 'deleteJamaahBulk', ids });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadJamaah(); loadInit();
+    }
+
     async function addJamaahForm(e) {
       e.preventDefault();
       const res = await apiPost({ action: 'addJamaah', nama: document.getElementById('jmhNama').value.trim(), gender: document.getElementById('jmhGender').value, alamatKamar: document.getElementById('jmhKamar').value.trim() });
@@ -793,12 +865,17 @@
       showToast(`Jamaah ${res.idJamaah} ditambahkan`); e.target.reset(); loadJamaah();
     }
 
-    /* IZIN CRUD */
-    async function loadIzin() {
-      const res = await apiGet({ action: 'izin' });
+    /* IZIN CRUD + FILTER BULAN + BULK DELETE */
+    async function loadIzin(forceMode) {
+      const bulan = forceMode === 'ALL' ? 'ALL' : (document.getElementById('izinFilterBulan').value || activeBulanPrefix);
+      const res = await apiGet({ action: 'izin', bulan });
       izinCache = res.data || [];
+      document.getElementById('iznCheckAll').checked = false;
+      updateSelCount('izn-cb', 'iznSelCount');
+
       const tb = document.getElementById('izinTableBody');
       tb.innerHTML = izinCache.length ? izinCache.map((x, idx) => `<tr>
+        <td class="px-3 py-3"><input type="checkbox" value="${x.idIzin}" onchange="updateSelCount('izn-cb','iznSelCount')" class="izn-cb w-4 h-4 accent-teal-700" /></td>
         <td class="px-4 py-3 text-xs font-bold">${x.tanggalIzin}<br><span class="text-teal-700">${x.waktuSholat}</span></td>
         <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${x.nama}</span></td>
         <td class="px-4 py-3 text-xs">${x.alasan}</td>
@@ -809,7 +886,7 @@
           <button onclick="openEditIzin(${idx})" class="px-2 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">Edit</button>
           <button onclick="deleteIzin('${x.idIzin}')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-xs font-bold">Hapus</button>
         </td>
-      </tr>`).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada izin.</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada izin pada filter ini.</td></tr>';
     }
 
     async function verifIzin(idIzin, keputusan) {
@@ -819,8 +896,7 @@
     }
 
     function openEditIzin(idx) {
-      const x = izinCache[idx];
-      if (!x) return;
+      const x = izinCache[idx]; if (!x) return;
       document.getElementById('eiId').value = x.idIzin;
       document.getElementById('eiIdLabel').textContent = x.idIzin;
       document.getElementById('eiJamaah').value = x.idJamaah;
@@ -834,17 +910,7 @@
     }
 
     async function saveEditIzin() {
-      const res = await apiPost({
-        action: 'updateIzin',
-        idIzin: document.getElementById('eiId').value,
-        idJamaah: document.getElementById('eiJamaah').value,
-        nama: document.getElementById('eiNama').value,
-        tanggalIzin: document.getElementById('eiTanggal').value,
-        waktuSholat: document.getElementById('eiSholat').value,
-        statusVerifikasi: document.getElementById('eiStatus').value,
-        alasan: document.getElementById('eiAlasan').value.trim(),
-        catatanPengurus: document.getElementById('eiCatatan').value.trim()
-      });
+      const res = await apiPost({ action: 'updateIzin', idIzin: document.getElementById('eiId').value, idJamaah: document.getElementById('eiJamaah').value, nama: document.getElementById('eiNama').value, tanggalIzin: document.getElementById('eiTanggal').value, waktuSholat: document.getElementById('eiSholat').value, statusVerifikasi: document.getElementById('eiStatus').value, alasan: document.getElementById('eiAlasan').value.trim(), catatanPengurus: document.getElementById('eiCatatan').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); closeModal('editIzinModal'); loadIzin(); loadInit();
     }
@@ -856,9 +922,17 @@
       showToast(res.message); loadIzin();
     }
 
+    async function deleteIzinSelected() {
+      const ids = getCheckedValues('izn-cb');
+      if (!ids.length) return showToast('Centang dulu izin yang ingin dihapus.', true);
+      if (!confirm(`Hapus ${ids.length} data perizinan terpilih?`)) return;
+      const res = await apiPost({ action: 'deleteIzinBulk', ids });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadIzin();
+    }
+
     function compressLogoFile(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
@@ -879,22 +953,13 @@
 
     async function saveSettingsForm(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: 'saveSettings',
-        namaLembaga: document.getElementById('setNama').value.trim(),
-        subtitleLembaga: document.getElementById('setSubtitle').value.trim(),
-        logoUrl: document.getElementById('setLogoUrl').value.trim(),
-        batasBaris: document.getElementById('setBatas').value,
-        newPinAdmin: document.getElementById('setPinAdmin').value.trim(),
-        newPinSuper: document.getElementById('setPinSuper').value.trim()
-      });
+      const res = await apiPost({ action: 'saveSettings', namaLembaga: document.getElementById('setNama').value.trim(), subtitleLembaga: document.getElementById('setSubtitle').value.trim(), logoUrl: document.getElementById('setLogoUrl').value.trim(), batasBaris: document.getElementById('setBatas').value, newPinAdmin: document.getElementById('setPinAdmin').value.trim(), newPinSuper: document.getElementById('setPinSuper').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadInit();
     }
 
     setInterval(() => {
-      const now = new Date();
-      document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+      document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
     }, 1000);
 
     populateSholatSelects();
