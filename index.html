@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Absensi Sholat Berjamaah — Dashboard & Rekap</title>
+  <title>E-Absensi Sholat Berjamaah — CRUD PIN</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -63,12 +63,15 @@
       <button onclick="switchTab('rekap')" data-tab="rekap" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Rekap Jamaah</button>
       <button onclick="switchTab('izin-form')" data-tab="izin-form" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100">Form Perizinan</button>
 
-      <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400">Pengurus</div>
+      <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400">Pengurus (PIN)</div>
       <button onclick="switchTab('scan')" data-tab="scan" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
         <span>Scan QR Kamera</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
       <button onclick="switchTab('manual')" data-tab="manual" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
         <span>Input Manual</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
+      </button>
+      <button onclick="switchTab('absensi-crud')" data-tab="absensi-crud" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
+        <span>Kelola Absensi (Edit/Hapus)</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
       <button onclick="switchTab('sisa')" data-tab="sisa" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
         <span>Sisa Belum Scan (ALFA)</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
@@ -77,7 +80,7 @@
         <span>Data &amp; Kartu QR</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
       <button onclick="switchTab('verifikasi-izin')" data-tab="verifikasi-izin" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between">
-        <span>Verifikasi Izin</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
+        <span>Verifikasi &amp; Edit Izin</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">PIN</span>
       </button>
 
       <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400">Super Admin</div>
@@ -107,47 +110,24 @@
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200">
-          <p class="text-xs text-slate-500 font-semibold">Jamaah Aktif</p>
-          <p id="statTotal" class="text-2xl font-extrabold mt-1">0</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200">
-          <p class="text-xs text-emerald-700 font-semibold">HADIR Hari Ini</p>
-          <p id="statHadir" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200">
-          <p class="text-xs text-sky-700 font-semibold">IZIN Hari Ini</p>
-          <p id="statIzin" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200">
-          <p class="text-xs text-rose-700 font-semibold">ALFA Hari Ini</p>
-          <p id="statAlfa" class="text-2xl font-extrabold text-rose-700 mt-1">0</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 col-span-2 lg:col-span-1">
-          <p class="text-xs text-teal-700 font-semibold">% Kehadiran</p>
-          <p id="statPersen" class="text-2xl font-extrabold text-teal-700 mt-1">0%</p>
-        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500 font-semibold">Jamaah Aktif</p><p id="statTotal" class="text-2xl font-extrabold mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-emerald-700 font-semibold">HADIR Hari Ini</p><p id="statHadir" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-sky-700 font-semibold">IZIN Hari Ini</p><p id="statIzin" class="text-2xl font-extrabold text-sky-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-rose-700 font-semibold">ALFA Hari Ini</p><p id="statAlfa" class="text-2xl font-extrabold text-rose-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 col-span-2 lg:col-span-1"><p class="text-xs text-teal-700 font-semibold">% Kehadiran</p><p id="statPersen" class="text-2xl font-extrabold text-teal-700 mt-1">0%</p></div>
       </div>
 
-      <!-- DISTRIBUSI 5 WAKTU SHOLAT -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
         <h3 class="font-bold text-slate-900">Ringkasan per Waktu Sholat (Hari Ini)</h3>
         <div id="sholatBreakdown" class="grid sm:grid-cols-5 gap-3"></div>
       </div>
 
-      <!-- ABSENSI TERBARU -->
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 font-bold">Absensi Terbaru</div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th class="px-4 py-3">Tanggal &amp; Jam</th>
-                <th class="px-4 py-3">ID &amp; Nama</th>
-                <th class="px-4 py-3">Waktu Sholat</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3">Metode</th>
-              </tr>
+              <tr><th class="px-4 py-3">Tanggal &amp; Jam</th><th class="px-4 py-3">ID &amp; Nama</th><th class="px-4 py-3">Waktu Sholat</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Metode</th></tr>
             </thead>
             <tbody id="recentTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -155,7 +135,7 @@
       </div>
     </section>
 
-    <!-- REKAP JAMAAH (HARIAN / MINGGUAN / BULANAN) -->
+    <!-- REKAP JAMAAH -->
     <section id="tab-rekap" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -177,25 +157,15 @@
             <option value="bulanan">Bulanan</option>
           </select>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acuan</label>
-          <input id="rekapTanggal" type="date" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm" />
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Acuan</label><input id="rekapTanggal" type="date" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
           <select id="rekapSholat" onchange="loadRekap()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
             <option value="SEMUA">SEMUA (5 Waktu)</option>
-            <option value="SUBUH">SUBUH</option>
-            <option value="DZUHUR">DZUHUR</option>
-            <option value="ASHAR">ASHAR</option>
-            <option value="MAGHRIB">MAGHRIB</option>
-            <option value="ISYA">ISYA</option>
+            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
           </select>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Cari Jamaah</label>
-          <input id="rekapSearch" type="text" oninput="renderRekapTable()" placeholder="ID atau Nama..." class="w-full px-3 py-2 rounded-xl border text-sm" />
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Cari Jamaah</label><input id="rekapSearch" type="text" oninput="renderRekapTable()" placeholder="ID atau Nama..." class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
         <button onclick="loadRekap()" class="py-2 px-4 rounded-xl bg-teal-700 text-white text-sm font-bold">Terapkan</button>
       </div>
 
@@ -210,15 +180,7 @@
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th class="px-4 py-3">ID</th>
-                <th class="px-4 py-3">Nama Jamaah</th>
-                <th class="px-4 py-3">Kamar</th>
-                <th class="px-4 py-3 text-center text-emerald-700">HADIR</th>
-                <th class="px-4 py-3 text-center text-sky-700">IZIN</th>
-                <th class="px-4 py-3 text-center text-rose-700">ALFA</th>
-                <th class="px-4 py-3 text-center">% Hadir</th>
-              </tr>
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama Jamaah</th><th class="px-4 py-3">Kamar</th><th class="px-4 py-3 text-center text-emerald-700">HADIR</th><th class="px-4 py-3 text-center text-sky-700">IZIN</th><th class="px-4 py-3 text-center text-rose-700">ALFA</th><th class="px-4 py-3 text-center">% Hadir</th></tr>
             </thead>
             <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -231,29 +193,14 @@
       <h2 class="text-2xl font-extrabold">Form Perizinan Jamaah</h2>
       <form onsubmit="submitIzinForm(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label>
-            <input id="izinId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Izin *</label>
-            <input id="izinTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label><input id="izinId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Izin *</label><input id="izinTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap *</label>
-            <input id="izinNama" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
-            <select id="izinSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
-          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap *</label><input id="izinNama" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="izinSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Alasan *</label>
-          <textarea id="izinAlasan" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Alasan *</label><textarea id="izinAlasan" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Kirim Perizinan</button>
       </form>
     </section>
@@ -262,10 +209,7 @@
     <section id="tab-scan" class="hidden space-y-5 max-w-2xl">
       <h2 class="text-2xl font-extrabold">Scan QR Kamera HP</h2>
       <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Waktu Sholat</label>
-          <select id="scanSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select>
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Pilih Waktu Sholat</label><select id="scanSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select></div>
         <div id="qr-reader" class="w-full overflow-hidden rounded-xl border bg-slate-900 min-h-[260px]"></div>
         <div class="flex gap-3">
           <button onclick="startScanner()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Mulai Kamera</button>
@@ -280,91 +224,78 @@
       <h2 class="text-2xl font-extrabold">Input Absensi Manual</h2>
       <form onsubmit="submitManual(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label>
-            <input id="manualId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal *</label>
-            <input id="manualTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label><input id="manualId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal *</label><input id="manualTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="manualSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
-            <select id="manualSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Status (Hanya 3 Pilihan)</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
             <select id="manualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold">
-              <option value="HADIR">HADIR</option>
-              <option value="IZIN">IZIN</option>
-              <option value="ALFA">ALFA</option>
+              <option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
             </select>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label>
-          <input id="manualKet" type="text" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label><input id="manualKet" type="text" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Simpan Absensi</button>
       </form>
+    </section>
+
+    <!-- KELOLA ABSENSI (EDIT & HAPUS) -->
+    <section id="tab-absensi-crud" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-extrabold">Kelola Absensi (Edit &amp; Hapus)</h2>
+        <button onclick="loadAbsensiCrud()" class="px-3.5 py-2 rounded-lg bg-white border text-xs font-bold">Refresh</button>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Sholat</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Aksi</th></tr>
+            </thead>
+            <tbody id="absensiCrudBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- SISA BELUM SCAN (ALFA) -->
     <section id="tab-sisa" class="hidden space-y-5">
       <h2 class="text-2xl font-extrabold">Sisa Jamaah Belum Ter-Scan &amp; Tidak Izin</h2>
       <div class="bg-white p-5 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-end">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label>
-          <input id="sisaTanggal" type="date" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label>
-          <select id="sisaSholat" class="sholat-select px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select>
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label><input id="sisaTanggal" type="date" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="sisaSholat" class="sholat-select px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select></div>
         <button onclick="loadSisa()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">Cek Sisa</button>
         <button onclick="finalizeSisa()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold ml-auto">Tetapkan Semua Sisa Jadi ALFA</button>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kamar/Alamat</th></tr>
-          </thead>
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kamar/Alamat</th></tr></thead>
           <tbody id="sisaTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- DATA & KARTU QR -->
+    <!-- DATA & KARTU QR (EDIT & HAPUS) -->
     <section id="tab-jamaah" class="hidden space-y-5">
       <h2 class="text-2xl font-extrabold">Data &amp; Kartu QR Jamaah</h2>
-      <form onsubmit="addJamaahForm(event)" class="bg-white p-5 rounded-2xl border border-slate-200 grid sm:grid-cols-4 gap-3">
-        <input id="jmhNama" type="text" required placeholder="Nama Jamaah *" class="px-3 py-2 rounded-xl border text-sm" />
-        <select id="jmhGender" class="px-3 py-2 rounded-xl border text-sm bg-white">
-          <option value="L">Laki-laki (L)</option>
-          <option value="P">Perempuan (P)</option>
-        </select>
+      <form onsubmit="addJamaahForm(event)" class="bg-white p-5 rounded-2xl border border-slate-200 grid sm:grid-cols-5 gap-3">
+        <input id="jmhNama" type="text" required placeholder="Nama Jamaah *" class="px-3 py-2 rounded-xl border text-sm sm:col-span-2" />
+        <select id="jmhGender" class="px-3 py-2 rounded-xl border text-sm bg-white"><option value="L">Laki-laki (L)</option><option value="P">Perempuan (P)</option></select>
         <input id="jmhKamar" type="text" placeholder="Kamar / Alamat" class="px-3 py-2 rounded-xl border text-sm" />
         <button type="submit" class="py-2 rounded-xl bg-teal-700 text-white font-bold text-sm">+ Tambah</button>
       </form>
       <div id="jamaahCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- VERIFIKASI IZIN -->
+    <!-- VERIFIKASI & EDIT IZIN -->
     <section id="tab-verifikasi-izin" class="hidden space-y-5">
-      <h2 class="text-2xl font-extrabold">Verifikasi Perizinan Jamaah</h2>
+      <h2 class="text-2xl font-extrabold">Verifikasi, Edit &amp; Hapus Izin</h2>
       <p class="text-sm text-slate-500">ACC otomatis mencatat <strong>IZIN</strong>. Tolak otomatis mencatat <strong>ALFA</strong>.</p>
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <table class="w-full text-sm text-left">
           <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th class="px-4 py-3">Tanggal &amp; Sholat</th>
-              <th class="px-4 py-3">Jamaah</th>
-              <th class="px-4 py-3">Alasan</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3">Aksi</th>
-            </tr>
+            <tr><th class="px-4 py-3">Tanggal &amp; Sholat</th><th class="px-4 py-3">Jamaah</th><th class="px-4 py-3">Alasan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th></tr>
           </thead>
           <tbody id="izinTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
@@ -375,32 +306,17 @@
     <section id="tab-settings" class="hidden space-y-5 max-w-2xl">
       <h2 class="text-2xl font-extrabold">Pengaturan Super Admin</h2>
       <form onsubmit="saveSettingsForm(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lembaga</label>
-          <input id="setNama" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Subtitle</label>
-          <input id="setSubtitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Lembaga</label><input id="setNama" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Subtitle</label><input id="setSubtitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Logo (URL HTTPS atau File Terkompres)</label>
           <input id="setLogoUrl" type="text" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border text-sm mb-2" />
           <input id="setLogoFile" type="file" accept="image/*" onchange="compressLogoFile(event)" class="text-xs" />
         </div>
         <div class="grid sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Batas Baris</label>
-            <input id="setBatas" type="number" min="10" max="1000" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">PIN Pengurus Baru</label>
-            <input id="setPinAdmin" type="password" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">PIN Super Baru</label>
-            <input id="setPinSuper" type="password" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
-          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Batas Baris</label><input id="setBatas" type="number" min="10" max="1000" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">PIN Pengurus Baru</label><input id="setPinAdmin" type="password" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">PIN Super Baru</label><input id="setPinSuper" type="password" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /></div>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-sm">Simpan Pengaturan</button>
       </form>
@@ -419,6 +335,84 @@
     </div>
   </div>
 
+  <!-- MODAL EDIT JAMAAH -->
+  <div id="editJamaahModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <h3 class="text-lg font-extrabold">Edit Jamaah <span id="ejIdLabel" class="text-teal-700 font-mono"></span></h3>
+      <input id="ejId" type="hidden" />
+      <div><label class="text-xs font-bold text-slate-600">Nama</label><input id="ejNama" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-slate-600">Gender</label><select id="ejGender" class="w-full px-3 py-2 rounded-xl border text-sm bg-white"><option value="L">L</option><option value="P">P</option></select></div>
+        <div><label class="text-xs font-bold text-slate-600">Status</label><select id="ejStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white"><option value="AKTIF">AKTIF</option><option value="NONAKTIF">NONAKTIF</option></select></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600">No HP</label><input id="ejHp" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div><label class="text-xs font-bold text-slate-600">Kamar / Alamat</label><input id="ejKamar" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('editJamaahModal')" class="flex-1 py-2.5 rounded-xl bg-slate-200 font-bold text-sm">Batal</button>
+        <button onclick="saveEditJamaah()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT ABSENSI -->
+  <div id="editAbsensiModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <h3 class="text-lg font-extrabold">Edit Absensi <span id="eaNamaLabel" class="text-teal-700"></span></h3>
+      <input id="eaRowIndex" type="hidden" />
+      <div><label class="text-xs font-bold text-slate-600">Tanggal</label><input id="eaTanggal" type="date" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600">Waktu Sholat</label>
+          <select id="eaSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
+            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600">Status</label>
+          <select id="eaStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
+            <option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
+          </select>
+        </div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600">Keterangan</label><input id="eaKet" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('editAbsensiModal')" class="flex-1 py-2.5 rounded-xl bg-slate-200 font-bold text-sm">Batal</button>
+        <button onclick="saveEditAbsensi()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT IZIN -->
+  <div id="editIzinModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <h3 class="text-lg font-extrabold">Edit Perizinan <span id="eiIdLabel" class="text-teal-700 font-mono"></span></h3>
+      <input id="eiId" type="hidden" />
+      <input id="eiJamaah" type="hidden" />
+      <input id="eiNama" type="hidden" />
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-slate-600">Tanggal</label><input id="eiTanggal" type="date" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div>
+          <label class="text-xs font-bold text-slate-600">Waktu Sholat</label>
+          <select id="eiSholat" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">
+            <option value="SUBUH">SUBUH</option><option value="DZUHUR">DZUHUR</option><option value="ASHAR">ASHAR</option><option value="MAGHRIB">MAGHRIB</option><option value="ISYA">ISYA</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Status Verifikasi</label>
+        <select id="eiStatus" class="w-full px-3 py-2 rounded-xl border text-sm bg-white font-bold">
+          <option value="MENUNGGU">MENUNGGU</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option>
+        </select>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600">Alasan</label><input id="eiAlasan" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div><label class="text-xs font-bold text-slate-600">Catatan Pengurus</label><input id="eiCatatan" type="text" class="w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('editIzinModal')" class="flex-1 py-2.5 rounded-xl bg-slate-200 font-bold text-sm">Batal</button>
+        <button onclick="saveEditIzin()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Simpan</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzt5f0WLultMyEJxfoMQAWSbO58a1bdP94QqZM0gfZ3KT6oxhcIORtUCzu0rYyX9AAm/exec';
     const WAKTU_SHOLAT = ['SUBUH', 'DZUHUR', 'ASHAR', 'MAGHRIB', 'ISYA'];
@@ -428,6 +422,9 @@
     let html5Qr = null;
     let lastScanLock = 0;
     let rekapCache = null;
+    let jamaahCache = [];
+    let absensiCache = [];
+    let izinCache = [];
 
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
@@ -437,6 +434,9 @@
       clearTimeout(window._t);
       window._t = setTimeout(() => el.classList.add('hidden'), 3500);
     }
+
+    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
 
     function toggleSidebar(force) {
       const sb = document.getElementById('sidebar');
@@ -448,11 +448,7 @@
 
     async function apiPost(payload) {
       const body = Object.assign({}, payload, currentPin ? { pin: currentPin } : {});
-      const res = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body)
-      });
+      const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
       const text = await res.text();
       return JSON.parse(text);
     }
@@ -494,22 +490,11 @@
         const d = (perSholat && perSholat[w]) || { HADIR: 0, IZIN: 0, ALFA: 0 };
         const tot = d.HADIR + d.IZIN + d.ALFA;
         const pct = tot > 0 ? Math.round((d.HADIR / tot) * 100) : 0;
-        return `
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-teal-800">${w}</span>
-              <span class="text-[11px] font-bold text-slate-500">${pct}%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
-              <div class="h-full bg-emerald-600" style="width:${pct}%"></div>
-            </div>
-            <div class="flex justify-between text-[11px] font-semibold">
-              <span class="text-emerald-700">H:${d.HADIR}</span>
-              <span class="text-sky-700">I:${d.IZIN}</span>
-              <span class="text-rose-700">A:${d.ALFA}</span>
-            </div>
-          </div>
-        `;
+        return `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-teal-800">${w}</span><span class="text-[11px] font-bold text-slate-500">${pct}%</span></div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-600" style="width:${pct}%"></div></div>
+          <div class="flex justify-between text-[11px] font-semibold"><span class="text-emerald-700">H:${d.HADIR}</span><span class="text-sky-700">I:${d.IZIN}</span><span class="text-rose-700">A:${d.ALFA}</span></div>
+        </div>`;
       }).join('');
     }
 
@@ -518,7 +503,6 @@
         const data = await apiGet({ action: 'init' });
         if (!data.ok) return showToast(data.error, true);
         applyBranding(data.settings);
-
         const sum = data.summary;
         document.getElementById('todayDateLabel').textContent = `${sum.tanggalIndo} • ${sum.jamWib} WIB`;
         document.getElementById('statTotal').textContent = sum.totalJamaah;
@@ -528,18 +512,15 @@
         document.getElementById('statPersen').textContent = `${sum.persentaseHadir || 0}%`;
         renderSholatBreakdown(sum.perSholat);
 
-        const todayIso = sum.tanggalIso;
         ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => {
           const el = document.getElementById(id);
-          if (el && !el.value) el.value = todayIso;
+          if (el && !el.value) el.value = sum.tanggalIso;
         });
 
         const tbody = document.getElementById('recentTableBody');
         const rows = sum.recentAbsensi || [];
         tbody.innerHTML = rows.length ? rows.map(r => {
-          const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800'
-            : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800'
-            : 'bg-rose-100 text-rose-800';
+          const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
           return `<tr>
             <td class="px-4 py-3 text-xs">${r.tanggal} ${r.jam}</td>
             <td class="px-4 py-3 font-semibold">${r.idJamaah} — ${r.nama}</td>
@@ -554,15 +535,15 @@
     }
 
     async function loadRekap() {
-      const period = document.getElementById('rekapPeriod').value;
-      const tanggal = document.getElementById('rekapTanggal').value;
-      const waktuSholat = document.getElementById('rekapSholat').value;
-      const res = await apiGet({ action: 'rekap', period, tanggal, waktuSholat });
+      const res = await apiGet({
+        action: 'rekap',
+        period: document.getElementById('rekapPeriod').value,
+        tanggal: document.getElementById('rekapTanggal').value,
+        waktuSholat: document.getElementById('rekapSholat').value
+      });
       if (!res.ok) return showToast(res.error, true);
-
       rekapCache = res.data;
-      document.getElementById('rekapPeriodeLabel').textContent =
-        `Periode: ${res.data.period.toUpperCase()} (${res.data.label}) • Sholat: ${res.data.waktuSholat}`;
+      document.getElementById('rekapPeriodeLabel').textContent = `Periode: ${res.data.period.toUpperCase()} (${res.data.label}) • Sholat: ${res.data.waktuSholat}`;
       document.getElementById('rkTotal').textContent = res.data.totals.semua;
       document.getElementById('rkHadir').textContent = res.data.totals.hadir;
       document.getElementById('rkIzin').textContent = res.data.totals.izin;
@@ -572,48 +553,31 @@
 
     function renderRekapTable() {
       const q = (document.getElementById('rekapSearch').value || '').trim().toLowerCase();
-      const list = (rekapCache && rekapCache.rows ? rekapCache.rows : []).filter(r =>
-        !q || r.idJamaah.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q)
-      );
+      const list = (rekapCache && rekapCache.rows ? rekapCache.rows : []).filter(r => !q || r.idJamaah.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q));
       const tb = document.getElementById('rekapTableBody');
-      tb.innerHTML = list.length ? list.map(r => `
-        <tr>
-          <td class="px-4 py-3 font-mono font-bold text-teal-800">${r.idJamaah}</td>
-          <td class="px-4 py-3 font-semibold">${r.nama}</td>
-          <td class="px-4 py-3 text-slate-500 text-xs">${r.alamatKamar || '-'}</td>
-          <td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir}</td>
-          <td class="px-4 py-3 text-center font-bold text-sky-700">${r.izin}</td>
-          <td class="px-4 py-3 text-center font-bold text-rose-700">${r.alfa}</td>
-          <td class="px-4 py-3 text-center font-extrabold">${r.persenHadir}%</td>
-        </tr>
-      `).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap.</td></tr>';
+      tb.innerHTML = list.length ? list.map(r => `<tr>
+        <td class="px-4 py-3 font-mono font-bold text-teal-800">${r.idJamaah}</td>
+        <td class="px-4 py-3 font-semibold">${r.nama}</td>
+        <td class="px-4 py-3 text-slate-500 text-xs">${r.alamatKamar || '-'}</td>
+        <td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir}</td>
+        <td class="px-4 py-3 text-center font-bold text-sky-700">${r.izin}</td>
+        <td class="px-4 py-3 text-center font-bold text-rose-700">${r.alfa}</td>
+        <td class="px-4 py-3 text-center font-extrabold">${r.persenHadir}%</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap.</td></tr>';
     }
 
     function exportRekapCsv() {
-      if (!rekapCache || !rekapCache.rows || !rekapCache.rows.length) {
-        return showToast('Tidak ada data rekap untuk di-export.', true);
-      }
-      const header = ['ID_JAMAAH', 'NAMA', 'KAMAR', 'HADIR', 'IZIN', 'ALFA', 'TOTAL', 'PERSEN_HADIR'];
-      const lines = [header.join(',')];
-      rekapCache.rows.forEach(r => {
-        lines.push([
-          r.idJamaah,
-          `"${String(r.nama).replace(/"/g, '""')}"`,
-          `"${String(r.alamatKamar || '').replace(/"/g, '""')}"`,
-          r.hadir, r.izin, r.alfa, r.total, `${r.persenHadir}%`
-        ].join(','));
-      });
+      if (!rekapCache || !rekapCache.rows || !rekapCache.rows.length) return showToast('Tidak ada data untuk di-export.', true);
+      const lines = [['ID_JAMAAH', 'NAMA', 'KAMAR', 'HADIR', 'IZIN', 'ALFA', 'TOTAL', 'PERSEN_HADIR'].join(',')];
+      rekapCache.rows.forEach(r => lines.push([r.idJamaah, `"${String(r.nama).replace(/"/g, '""')}"`, `"${String(r.alamatKamar || '').replace(/"/g, '""')}"`, r.hadir, r.izin, r.alfa, r.total, `${r.persenHadir}%`].join(',')));
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rekap-${rekapCache.period}-${rekapCache.startIso}.csv`;
-      a.click();
+      const a = document.createElement('a'); a.href = url; a.download = `rekap-${rekapCache.period}-${rekapCache.startIso}.csv`; a.click();
       URL.revokeObjectURL(url);
     }
 
     function switchTab(tab) {
-      const adminTabs = ['scan', 'manual', 'sisa', 'jamaah', 'verifikasi-izin'];
+      const adminTabs = ['scan', 'manual', 'absensi-crud', 'sisa', 'jamaah', 'verifikasi-izin'];
       if (adminTabs.includes(tab) && currentRole === 'GUEST') {
         showToast('Silakan masuk PIN Pengurus terlebih dahulu.', true);
         return openPinModal();
@@ -623,27 +587,20 @@
         return openPinModal();
       }
       if (tab !== 'scan') stopScanner();
-
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       toggleSidebar(false);
 
       if (tab === 'rekap') loadRekap();
+      if (tab === 'absensi-crud') loadAbsensiCrud();
       if (tab === 'jamaah') loadJamaah();
       if (tab === 'verifikasi-izin') loadIzin();
       if (tab === 'sisa') loadSisa();
     }
 
-    function openPinModal() {
-      document.getElementById('pinInput').value = '';
-      const m = document.getElementById('pinModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closePinModal() {
-      const m = document.getElementById('pinModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
+    function openPinModal() { document.getElementById('pinInput').value = ''; openModal('pinModal'); }
+    function closePinModal() { closeModal('pinModal'); }
 
     async function submitPin() {
       const pin = document.getElementById('pinInput').value.trim();
@@ -659,8 +616,7 @@
     }
 
     function logout() {
-      stopScanner();
-      currentPin = ''; currentRole = 'GUEST';
+      stopScanner(); currentPin = ''; currentRole = 'GUEST';
       document.getElementById('roleDisplay').textContent = 'Mode Tamu';
       document.getElementById('mobileRoleBadge').textContent = 'Mode Tamu';
       document.getElementById('authBtn').classList.remove('hidden');
@@ -670,14 +626,7 @@
 
     async function submitIzinForm(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: 'submitIzin',
-        idJamaah: document.getElementById('izinId').value.trim(),
-        tanggalIzin: document.getElementById('izinTanggal').value,
-        nama: document.getElementById('izinNama').value.trim(),
-        waktuSholat: document.getElementById('izinSholat').value,
-        alasan: document.getElementById('izinAlasan').value.trim()
-      });
+      const res = await apiPost({ action: 'submitIzin', idJamaah: document.getElementById('izinId').value.trim(), tanggalIzin: document.getElementById('izinTanggal').value, nama: document.getElementById('izinNama').value.trim(), waktuSholat: document.getElementById('izinSholat').value, alasan: document.getElementById('izinAlasan').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); e.target.reset();
     }
@@ -686,132 +635,225 @@
       if (html5Qr) return;
       html5Qr = new Html5Qrcode('qr-reader');
       try {
-        await html5Qr.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          async (decodedText) => {
-            const now = Date.now();
-            if (now - lastScanLock < 2000) return;
-            lastScanLock = now;
-            const idJamaah = decodedText.trim().toUpperCase();
-            const waktuSholat = document.getElementById('scanSholat').value;
-            const res = await apiPost({ action: 'scanAbsen', idJamaah, waktuSholat });
-            const box = document.getElementById('scanResult');
-            if (res.ok) {
-              box.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
-              box.textContent = `HADIR (${waktuSholat}): ${res.record.nama} (${res.record.idJamaah}) — ${res.record.jam} WIB`;
-              showToast(`Tercatat HADIR: ${res.record.nama}`);
-              loadInit();
-            } else {
-              box.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-bold text-rose-900';
-              box.textContent = res.error;
-              showToast(res.error, true);
-            }
+        await html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, async (decodedText) => {
+          const now = Date.now();
+          if (now - lastScanLock < 2000) return;
+          lastScanLock = now;
+          const res = await apiPost({ action: 'scanAbsen', idJamaah: decodedText.trim().toUpperCase(), waktuSholat: document.getElementById('scanSholat').value });
+          const box = document.getElementById('scanResult');
+          if (res.ok) {
+            box.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
+            box.textContent = `HADIR (${res.record.waktuSholat}): ${res.record.nama} (${res.record.idJamaah}) — ${res.record.jam} WIB`;
+            showToast(`Tercatat HADIR: ${res.record.nama}`); loadInit();
+          } else {
+            box.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-bold text-rose-900';
+            box.textContent = res.error; showToast(res.error, true);
           }
-        );
-      } catch (err) {
-        showToast('Kamera gagal dibuka. Pastikan akses HTTPS & izin kamera aktif.', true);
-      }
+        });
+      } catch (err) { showToast('Kamera gagal dibuka. Pastikan akses HTTPS & izin kamera aktif.', true); }
     }
 
     async function stopScanner() {
-      if (html5Qr) {
-        try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {}
-        html5Qr = null;
-      }
+      if (html5Qr) { try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {} html5Qr = null; }
     }
 
     async function submitManual(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: 'manualAbsen',
-        idJamaah: document.getElementById('manualId').value.trim(),
-        tanggal: document.getElementById('manualTanggal').value,
-        waktuSholat: document.getElementById('manualSholat').value,
-        status: document.getElementById('manualStatus').value,
-        keterangan: document.getElementById('manualKet').value.trim()
-      });
+      const res = await apiPost({ action: 'manualAbsen', idJamaah: document.getElementById('manualId').value.trim(), tanggal: document.getElementById('manualTanggal').value, waktuSholat: document.getElementById('manualSholat').value, status: document.getElementById('manualStatus').value, keterangan: document.getElementById('manualKet').value.trim() });
       if (!res.ok) return showToast(res.error, true);
-      showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`);
-      loadInit();
+      showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit();
     }
 
+    /* ABSENSI CRUD */
+    async function loadAbsensiCrud() {
+      const res = await apiGet({ action: 'absensi' });
+      absensiCache = res.data || [];
+      const tb = document.getElementById('absensiCrudBody');
+      tb.innerHTML = absensiCache.length ? absensiCache.map((r, idx) => {
+        const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
+        return `<tr>
+          <td class="px-4 py-3 text-xs font-semibold">${r.tanggalIso}<br><span class="text-slate-400">${r.jam}</span></td>
+          <td class="px-4 py-3"><span class="font-mono text-xs">${r.idJamaah}</span><br><span class="font-bold">${r.nama}</span></td>
+          <td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span></td>
+          <td class="px-4 py-3 text-xs text-slate-500">${r.keterangan || '-'}</td>
+          <td class="px-4 py-3 space-x-1 whitespace-nowrap">
+            <button onclick="openEditAbsensi(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">Edit</button>
+            <button onclick="deleteAbsensi(${r.rowIndex})" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
+          </td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada data absensi.</td></tr>';
+    }
+
+    function openEditAbsensi(idx) {
+      const r = absensiCache[idx];
+      if (!r) return;
+      document.getElementById('eaRowIndex').value = r.rowIndex;
+      document.getElementById('eaNamaLabel').textContent = `${r.idJamaah} — ${r.nama}`;
+      document.getElementById('eaTanggal').value = r.tanggalIso;
+      document.getElementById('eaSholat').value = r.waktuSholat;
+      document.getElementById('eaStatus').value = r.status;
+      document.getElementById('eaKet').value = r.keterangan || '';
+      openModal('editAbsensiModal');
+    }
+
+    async function saveEditAbsensi() {
+      const res = await apiPost({
+        action: 'updateAbsensi',
+        rowIndex: Number(document.getElementById('eaRowIndex').value),
+        tanggalIso: document.getElementById('eaTanggal').value,
+        waktuSholat: document.getElementById('eaSholat').value,
+        status: document.getElementById('eaStatus').value,
+        keterangan: document.getElementById('eaKet').value.trim()
+      });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); closeModal('editAbsensiModal'); loadAbsensiCrud(); loadInit();
+    }
+
+    async function deleteAbsensi(rowIndex) {
+      if (!confirm('Hapus baris absensi ini?')) return;
+      const res = await apiPost({ action: 'deleteAbsensi', rowIndex });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadAbsensiCrud(); loadInit();
+    }
+
+    /* SISA ALFA */
     async function loadSisa() {
-      const tanggal = document.getElementById('sisaTanggal').value;
-      const waktuSholat = document.getElementById('sisaSholat').value;
-      const res = await apiGet({ action: 'sisa', tanggal, waktuSholat });
-      const tb = document.getElementById('sisaTableBody');
+      const res = await apiGet({ action: 'sisa', tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value });
       const list = res.data || [];
-      tb.innerHTML = list.length ? list.map(j => `
-        <tr>
-          <td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td>
-          <td class="px-4 py-3 font-semibold">${j.nama}</td>
-          <td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td>
-        </tr>
-      `).join('') : '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
+      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td></tr>`).join('') : '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
     }
 
     async function finalizeSisa() {
-      const tanggal = document.getElementById('sisaTanggal').value;
-      const waktuSholat = document.getElementById('sisaSholat').value;
-      const res = await apiPost({ action: 'finalizeSisaAlfa', tanggal, waktuSholat });
+      const res = await apiPost({ action: 'finalizeSisaAlfa', tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadSisa(); loadInit();
     }
 
+    /* JAMAAH CRUD */
     async function loadJamaah() {
       const res = await apiGet({ action: 'jamaah' });
+      jamaahCache = res.data || [];
       const wrap = document.getElementById('jamaahCards');
-      const list = res.data || [];
-      wrap.innerHTML = list.map((j, idx) => `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+      wrap.innerHTML = jamaahCache.map((j, idx) => `<div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="text-xs font-mono font-bold text-teal-700">${j.idJamaah}</p>
+            <p class="text-xs font-mono font-bold text-teal-700">${j.idJamaah} • <span class="${j.statusAktif === 'AKTIF' ? 'text-emerald-700' : 'text-rose-600'}">${j.statusAktif}</span></p>
             <p class="font-bold text-slate-900">${j.nama}</p>
-            <p class="text-xs text-slate-500">${j.alamatKamar || '-'}</p>
+            <p class="text-xs text-slate-500">${j.alamatKamar || '-'} ${j.noHp ? '• ' + j.noHp : ''}</p>
           </div>
           <div id="qr-${idx}" class="shrink-0"></div>
         </div>
-      `).join('');
-      list.forEach((j, idx) => {
-        new QRCode(document.getElementById(`qr-${idx}`), { text: j.idJamaah, width: 72, height: 72 });
+        <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <button onclick="openEditJamaah(${idx})" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">Edit</button>
+          <button onclick="deleteJamaah('${j.idJamaah}')" class="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
+        </div>
+      </div>`).join('');
+      jamaahCache.forEach((j, idx) => new QRCode(document.getElementById(`qr-${idx}`), { text: j.idJamaah, width: 64, height: 64 }));
+    }
+
+    function openEditJamaah(idx) {
+      const j = jamaahCache[idx];
+      if (!j) return;
+      document.getElementById('ejId').value = j.idJamaah;
+      document.getElementById('ejIdLabel').textContent = j.idJamaah;
+      document.getElementById('ejNama').value = j.nama;
+      document.getElementById('ejGender').value = j.gender || 'L';
+      document.getElementById('ejStatus').value = j.statusAktif || 'AKTIF';
+      document.getElementById('ejHp').value = j.noHp || '';
+      document.getElementById('ejKamar').value = j.alamatKamar || '';
+      openModal('editJamaahModal');
+    }
+
+    async function saveEditJamaah() {
+      const res = await apiPost({
+        action: 'updateJamaah',
+        idJamaah: document.getElementById('ejId').value,
+        nama: document.getElementById('ejNama').value.trim(),
+        gender: document.getElementById('ejGender').value,
+        statusAktif: document.getElementById('ejStatus').value,
+        noHp: document.getElementById('ejHp').value.trim(),
+        alamatKamar: document.getElementById('ejKamar').value.trim()
       });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); closeModal('editJamaahModal'); loadJamaah(); loadInit();
+    }
+
+    async function deleteJamaah(idJamaah) {
+      if (!confirm(`Hapus jamaah ${idJamaah}?`)) return;
+      const res = await apiPost({ action: 'deleteJamaah', idJamaah });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadJamaah(); loadInit();
     }
 
     async function addJamaahForm(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: 'addJamaah',
-        nama: document.getElementById('jmhNama').value.trim(),
-        gender: document.getElementById('jmhGender').value,
-        alamatKamar: document.getElementById('jmhKamar').value.trim()
-      });
+      const res = await apiPost({ action: 'addJamaah', nama: document.getElementById('jmhNama').value.trim(), gender: document.getElementById('jmhGender').value, alamatKamar: document.getElementById('jmhKamar').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(`Jamaah ${res.idJamaah} ditambahkan`); e.target.reset(); loadJamaah();
     }
 
+    /* IZIN CRUD */
     async function loadIzin() {
       const res = await apiGet({ action: 'izin' });
+      izinCache = res.data || [];
       const tb = document.getElementById('izinTableBody');
-      const list = res.data || [];
-      tb.innerHTML = list.map(x => `
-        <tr>
-          <td class="px-4 py-3 text-xs font-bold">${x.tanggalIzin}<br><span class="text-teal-700">${x.waktuSholat}</span></td>
-          <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${x.nama}</span></td>
-          <td class="px-4 py-3 text-xs">${x.alasan}</td>
-          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${x.statusVerifikasi === 'IZIN' ? 'bg-sky-100 text-sky-800' : x.statusVerifikasi === 'ALFA' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${x.statusVerifikasi}</span></td>
-          <td class="px-4 py-3 space-x-1 whitespace-nowrap">
-            <button onclick="verifIzin('${x.idIzin}','ACC')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">ACC (IZIN)</button>
-            <button onclick="verifIzin('${x.idIzin}','TOLAK')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Tolak (ALFA)</button>
-          </td>
-        </tr>
-      `).join('');
+      tb.innerHTML = izinCache.length ? izinCache.map((x, idx) => `<tr>
+        <td class="px-4 py-3 text-xs font-bold">${x.tanggalIzin}<br><span class="text-teal-700">${x.waktuSholat}</span></td>
+        <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${x.nama}</span></td>
+        <td class="px-4 py-3 text-xs">${x.alasan}</td>
+        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${x.statusVerifikasi === 'IZIN' ? 'bg-sky-100 text-sky-800' : x.statusVerifikasi === 'ALFA' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${x.statusVerifikasi}</span></td>
+        <td class="px-4 py-3 space-x-1 whitespace-nowrap">
+          <button onclick="verifIzin('${x.idIzin}','ACC')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">ACC</button>
+          <button onclick="verifIzin('${x.idIzin}','TOLAK')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Tolak</button>
+          <button onclick="openEditIzin(${idx})" class="px-2 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">Edit</button>
+          <button onclick="deleteIzin('${x.idIzin}')" class="px-2 py-1 rounded-lg bg-slate-700 text-white text-xs font-bold">Hapus</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada izin.</td></tr>';
     }
 
     async function verifIzin(idIzin, keputusan) {
       const res = await apiPost({ action: 'verifikasiIzin', idIzin, keputusan });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadIzin(); loadInit();
+    }
+
+    function openEditIzin(idx) {
+      const x = izinCache[idx];
+      if (!x) return;
+      document.getElementById('eiId').value = x.idIzin;
+      document.getElementById('eiIdLabel').textContent = x.idIzin;
+      document.getElementById('eiJamaah').value = x.idJamaah;
+      document.getElementById('eiNama').value = x.nama;
+      document.getElementById('eiTanggal').value = x.tanggalIzin;
+      document.getElementById('eiSholat').value = x.waktuSholat;
+      document.getElementById('eiStatus').value = x.statusVerifikasi || 'MENUNGGU';
+      document.getElementById('eiAlasan').value = x.alasan || '';
+      document.getElementById('eiCatatan').value = x.catatanPengurus || '';
+      openModal('editIzinModal');
+    }
+
+    async function saveEditIzin() {
+      const res = await apiPost({
+        action: 'updateIzin',
+        idIzin: document.getElementById('eiId').value,
+        idJamaah: document.getElementById('eiJamaah').value,
+        nama: document.getElementById('eiNama').value,
+        tanggalIzin: document.getElementById('eiTanggal').value,
+        waktuSholat: document.getElementById('eiSholat').value,
+        statusVerifikasi: document.getElementById('eiStatus').value,
+        alasan: document.getElementById('eiAlasan').value.trim(),
+        catatanPengurus: document.getElementById('eiCatatan').value.trim()
+      });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); closeModal('editIzinModal'); loadIzin(); loadInit();
+    }
+
+    async function deleteIzin(idIzin) {
+      if (!confirm(`Hapus perizinan ${idIzin}?`)) return;
+      const res = await apiPost({ action: 'deleteIzin', idIzin });
+      if (!res.ok) return showToast(res.error, true);
+      showToast(res.message); loadIzin();
     }
 
     function compressLogoFile(e) {
