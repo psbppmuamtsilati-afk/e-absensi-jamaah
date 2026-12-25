@@ -291,12 +291,12 @@
       <h2 class="text-2xl font-extrabold">Input Absensi Manual</h2>
       <form onsubmit="submitManual(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label><input id="manualId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Jamaah *</label><select id="manualId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="">Memuat nama…</option></select></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal *</label><input id="manualTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="manualSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">Status</label><select id="manualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"><option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="ALFA">ALFA</option></select></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Status</label><select id="manualStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"><option value="HADIR">HADIR</option><option value="IZIN">IZIN</option><option value="SAKIT">SAKIT</option><option value="ALFA">ALFA</option></select></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label><input id="manualKet" type="text" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Simpan Absensi</button>
@@ -353,7 +353,7 @@
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kamar/Alamat</th></tr></thead>
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kamar/Alamat</th><th class="px-4 py-3">Status</th></tr></thead>
           <tbody id="sisaTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
@@ -820,6 +820,7 @@
       if (tab === 'settings' && currentRole !== 'SUPER_ADMIN') { showToast('Menu ini khusus Super Admin.', true); return openPinModal(); }
       if (tab !== 'scan') stopScanner();
       if (tab === 'scan' || tab === 'manual') loadRecent();
+      if (tab === 'manual') isiPilihanJamaah();
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -890,7 +891,7 @@
 
     async function submitManual(e) {
       e.preventDefault();
-      const res = await apiPost({ action: 'manualAbsen', idJamaah: document.getElementById('manualId').value.trim(), tanggal: document.getElementById('manualTanggal').value, waktuSholat: document.getElementById('manualSholat').value, status: document.getElementById('manualStatus').value, keterangan: document.getElementById('manualKet').value.trim() });
+      const res = await apiPost({ action: 'manualAbsen', idJamaah: document.getElementById('manualId').value.trim(), tanggal: document.getElementById('manualTanggal').value, waktuSholat: document.getElementById('manualSholat').value, ...statusKirim(document.getElementById('manualStatus').value, document.getElementById('manualKet').value.trim()) });
       if (!res.ok) return showToast(res.error, true);
       showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit(); loadRecent(document.getElementById('manualTanggal').value.slice(0, 7));
     }
@@ -1022,10 +1023,46 @@
       }
     }
 
+    // SAKIT disimpan sebagai IZIN dengan keterangan "Sakit"
+    function statusKirim(status, ket) {
+      if (status !== 'SAKIT') return { status, keterangan: ket };
+      return { status: 'IZIN', keterangan: ket ? `Sakit - ${ket}` : 'Sakit' };
+    }
+
+    async function isiPilihanJamaah() {
+      const el = document.getElementById('manualId');
+      try {
+        const res = await apiGet({ action: 'jamaah' });
+        const list = (res.data || []).filter(j => j.statusAktif !== 'NONAKTIF').sort((a, b) => a.nama.localeCompare(b.nama));
+        const pilihan = el.value;
+        el.innerHTML = '<option value="">-- Pilih nama --</option>' + list.map(j => `<option value="${esc(j.idJamaah)}">${esc(j.nama)} (${esc(j.idJamaah)})</option>`).join('');
+        el.value = pilihan;
+      } catch (e) { showToast('Daftar nama gagal dimuat. Buka ulang menu ini.', true); }
+    }
+
+    let sisaCtx = null;
+
     async function loadSisa() {
-      const res = await apiGet({ action: 'sisa', tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value });
+      const ctx = { tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value };
+      const res = await apiGet({ action: 'sisa', ...ctx });
+      sisaCtx = ctx;
       const list = res.data || [];
-      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td></tr>`).join('') : '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
+      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td><td class="px-4 py-3"><select data-id="${j.idJamaah}" onchange="setStatusSisa(this)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white"><option value="">Pilih…</option><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select></td></tr>`).join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
+    }
+
+    async function setStatusSisa(el) {
+      if (!el.value || !sisaCtx) return;
+      el.disabled = true;
+      try {
+        const res = await apiPost({ action: 'manualAbsen', idJamaah: el.dataset.id, ...sisaCtx, ...statusKirim(el.value, '') });
+        if (!res.ok) throw new Error(res.error);
+        showToast(`${res.record.nama}: ${el.options[el.selectedIndex].text}`);
+        el.closest('tr').remove();
+        loadInit();
+      } catch (e) {
+        showToast(e.message || 'Gagal menyimpan.', true);
+        el.disabled = false; el.value = '';
+      }
     }
 
     async function finalizeSisa() {
