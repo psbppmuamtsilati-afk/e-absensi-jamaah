@@ -291,7 +291,7 @@
       <h2 class="text-2xl font-extrabold">Input Absensi Manual</h2>
       <form onsubmit="submitManual(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Jamaah *</label><select id="manualId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="">Memuat nama…</option></select></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Jamaah *</label><select id="manualId" data-judul="Pilih Nama Jamaah" data-cari="1" style="display:none"><option value="">Memuat nama…</option></select><button type="button" id="manualIdBtn" class="pilih-btn" onclick="bukaPilihan(this.previousElementSibling)">-- Pilih nama --</button></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal *</label><input id="manualTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
@@ -891,6 +891,7 @@
 
     async function submitManual(e) {
       e.preventDefault();
+      if (!document.getElementById('manualId').value) return showToast('Pilih nama jamaah dahulu.', true);
       const res = await apiPost({ action: 'manualAbsen', idJamaah: document.getElementById('manualId').value.trim(), tanggal: document.getElementById('manualTanggal').value, waktuSholat: document.getElementById('manualSholat').value, ...statusKirim(document.getElementById('manualStatus').value, document.getElementById('manualKet').value.trim()) });
       if (!res.ok) return showToast(res.error, true);
       showToast(`Tersimpan: ${res.record.nama} — ${res.record.status}`); loadInit(); loadRecent(document.getElementById('manualTanggal').value.slice(0, 7));
@@ -1037,17 +1038,62 @@
         const pilihan = el.value;
         el.innerHTML = '<option value="">-- Pilih nama --</option>' + list.map(j => `<option value="${esc(j.idJamaah)}">${esc(j.nama)} (${esc(j.idJamaah)})</option>`).join('');
         el.value = pilihan;
+        labelPilihan(el);
       } catch (e) { showToast('Daftar nama gagal dimuat. Buka ulang menu ini.', true); }
     }
 
     let sisaCtx = null;
+
+    const WARNA_STATUS = { HADIR: '#059669', IZIN: '#0284c7', SAKIT: '#d97706', ALFA: '#e11d48' };
+
+    function labelPilihan(sel) {
+      const btn = sel.nextElementSibling, o = sel.options[sel.selectedIndex];
+      btn.textContent = sel.value ? o.text : (sel.dataset.cari ? '-- Pilih nama --' : 'Pilih status');
+      const w = WARNA_STATUS[sel.value];
+      btn.style.background = w || ''; btn.style.borderColor = w || ''; btn.style.color = w ? '#fff' : '';
+    }
+
+    function bukaPilihan(sel) {
+      if (sel.disabled) return;
+      let m = document.getElementById('pilihModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'pilihModal';
+        document.body.appendChild(m);
+        m.onclick = e => { if (e.target === m) closeModal('pilihModal'); };
+      }
+      m.className = 'flex';
+      m.innerHTML = `<div class="pilih-kotak"><div class="pilih-judul"><span></span><button type="button" onclick="closeModal('pilihModal')">✕</button></div>${sel.dataset.cari ? '<input class="pilih-cari" placeholder="Cari nama atau ID…">' : ''}<div class="pilih-isi"></div></div>`;
+      m.querySelector('span').textContent = sel.dataset.judul;
+      const isi = m.querySelector('.pilih-isi');
+      [...sel.options].filter(o => o.value).forEach(o => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pilih-item' + (o.value === sel.value ? ' aktif' : '');
+        const dot = document.createElement('i');
+        dot.style.background = WARNA_STATUS[o.value] || '#0f766e';
+        dot.textContent = WARNA_STATUS[o.value] ? '' : o.text.charAt(0);
+        if (!WARNA_STATUS[o.value]) dot.className = 'huruf';
+        b.append(dot, o.text);
+        b.onclick = () => {
+          sel.value = o.value; labelPilihan(sel); closeModal('pilihModal');
+          sel.dispatchEvent(new Event('change'));
+        };
+        isi.appendChild(b);
+      });
+      const cari = m.querySelector('.pilih-cari');
+      if (cari) cari.oninput = () => {
+        const q = cari.value.toLowerCase();
+        [...isi.children].forEach(b => b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none');
+      };
+    }
 
     async function loadSisa() {
       const ctx = { tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value };
       const res = await apiGet({ action: 'sisa', ...ctx });
       sisaCtx = ctx;
       const list = res.data || [];
-      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td><td class="px-4 py-3"><select data-id="${j.idJamaah}" onchange="setStatusSisa(this)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white"><option value="">Pilih…</option><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select></td></tr>`).join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
+      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td><td class="px-4 py-3"><select data-id="${j.idJamaah}" data-judul="${esc(j.nama)}" onchange="setStatusSisa(this)" style="display:none"><option value="">Pilih…</option><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="ALFA">Alfa</option></select><button type="button" class="pilih-btn kecil" onclick="bukaPilihan(this.previousElementSibling)">Pilih status</button></td></tr>`).join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
     }
 
     async function setStatusSisa(el) {
@@ -1061,7 +1107,7 @@
         loadInit();
       } catch (e) {
         showToast(e.message || 'Gagal menyimpan.', true);
-        el.disabled = false; el.value = '';
+        el.disabled = false; el.value = ''; labelPilihan(el);
       }
     }
 
@@ -1243,6 +1289,19 @@
     loadInit();
   </script>
   <style>
+    .pilih-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;font-size:14px;font-weight:700;text-align:left}
+    .pilih-btn::after{content:"▾"}.pilih-btn.kecil{width:140px;padding:7px 12px;font-size:12px}
+    #pilihModal{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px}
+    #pilihModal.hidden{display:none}#pilihModal.flex{display:flex}
+    .pilih-kotak{width:100%;max-width:380px;max-height:80vh;display:flex;flex-direction:column;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.3)}
+    .pilih-judul button{border:0;background:transparent;color:#fff}
+    .pilih-judul{display:flex;justify-content:space-between;gap:8px;padding:14px 18px;background:#0f766e;color:#fff;font-weight:800}
+    .pilih-cari{margin:12px 12px 4px;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px}
+    .pilih-isi{overflow-y:auto;padding:8px}
+    .pilih-item{border:0;background:transparent;display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#0f172a;text-align:left}
+    .pilih-item:hover,.pilih-item.aktif{background:#ccfbf1}
+    .pilih-item i{width:14px;height:14px;border-radius:50%;flex:none;font-style:normal}
+    .pilih-item i.huruf{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
     .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
     .kal button{min-height:74px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:3px;font-size:10px;line-height:1.3;color:#475569;overflow:hidden}
     .kal b{display:block;font-size:17px;color:#0f172a}.kal .red b{color:#dc2626}.kal .today{border:2px solid #0f766e}.kal .sel{background:#ccfbf1}
