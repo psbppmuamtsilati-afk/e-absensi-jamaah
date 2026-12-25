@@ -76,6 +76,8 @@
       <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Dashboard</button>
       <button onclick="switchTab('rekap')" data-tab="rekap" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Rekap Jamaah</button>
       <button onclick="switchTab('izin-form')" data-tab="izin-form" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Form Perizinan</button>
+      <button onclick="switchTab('kalender')" data-tab="kalender" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl transition">Kalender & Agenda</button>
+      <button onclick="switchTab('kiblat')" data-tab="kiblat" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl transition">Kompas Kiblat</button>
 
       <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-400">Pengurus (PIN)</div>
       <button onclick="switchTab('scan')" data-tab="scan" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 flex justify-between transition">
@@ -257,6 +259,30 @@
       <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
         <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm">Hasil Input Terbaru</h3><button type="button" onclick="loadRecent()" class="px-3 py-1 rounded-lg bg-slate-200 text-xs font-bold">Muat Ulang</button></div>
         <div class="recent-list divide-y divide-slate-100 text-sm text-slate-500">Belum dimuat.</div>
+      </div>
+    </section>
+
+    <section id="tab-kalender" class="hidden space-y-4 max-w-3xl">
+      <h2 class="text-2xl font-extrabold">Kalender & Agenda</h2>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between"><button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="geserBulan(-1)">‹</button><b id="kalJudul"></b><button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="geserBulan(1)">›</button></div>
+        <div id="kalGrid" class="kal"></div>
+        <label class="block text-xs">Koreksi tanggal Hijriah <select id="koreksiHijri" onchange="try{localStorage.setItem('koreksiHijri',this.value)}catch(e){};renderKalender()"><option>-2</option><option>-1</option><option value="0">0</option><option>1</option><option>2</option></select></label>
+      </div>
+      <div id="kalDetail" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-sm"></div>
+      <div id="agendaForm" class="hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-2"><b class="text-sm">Tambah agenda pada tanggal terpilih</b>
+        <input id="agJudul" class="w-full border border-slate-300 rounded-xl p-2 text-sm" placeholder="Contoh: Rapat Pengurus" maxlength="100"><input id="agKet" class="w-full border border-slate-300 rounded-xl p-2 text-sm" placeholder="Jam, tempat, keterangan" maxlength="300"><select id="agWarna" class="w-full border border-slate-300 rounded-xl p-2 text-sm"><option value="#2563eb">Biru - Rapat</option><option value="#16a34a">Hijau - Kegiatan</option><option value="#d97706">Kuning - Pengingat</option><option value="#7c3aed">Ungu - Pengajian</option><option value="#dc2626">Merah - Penting</option><option value="#475569">Abu - Lainnya</option></select>
+        <button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="simpanAgenda()">Simpan Agenda</button></div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200"><b class="text-sm">Libur & agenda bulan ini</b><ul id="kalDaftar" class="text-sm font-semibold"></ul></div>
+    </section>
+
+    <section id="tab-kiblat" class="hidden space-y-4 max-w-md">
+      <h2 class="text-2xl font-extrabold">Kompas Kiblat</h2>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-4 text-center">
+        <p id="kbInfo" class="text-sm"></p>
+        <div id="dial"><div id="mawar" class="font-bold"><span style="color:#dc2626">U</span><span style="position:absolute;bottom:0;left:47%">S</span><span style="position:absolute;top:45%;right:8px">T</span><span style="position:absolute;top:45%;left:8px">B</span></div><div id="jarum" style="padding-top:26px;font-size:40px">🕋<br><span style="display:inline-block;width:6px;height:56px;background:#0f766e"></span></div></div>
+        <p id="kbStatus" class="text-xs text-slate-500">Letakkan HP mendatar, jauhkan dari magnet dan besi.</p>
+        <button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="mulaiKiblat()">Gunakan Lokasi & Aktifkan Kompas</button>
       </div>
     </section>
 
@@ -562,8 +588,16 @@
       return Array.from(document.querySelectorAll('.' + className + ':checked')).map(cb => cb.value);
     }
 
+    function idPerangkat() {
+      try {
+        let id = localStorage.getItem('deviceId');
+        if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('deviceId', id); }
+        return id;
+      } catch (e) { return 'tanpa-penyimpanan'; }
+    }
+
     async function apiPost(payload) {
-      const body = Object.assign({}, payload, currentPin ? { pin: currentPin } : {});
+      const body = Object.assign({}, payload, currentPin ? { pin: currentPin } : {}, { deviceId: idPerangkat() });
       const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
       return JSON.parse(await res.text());
     }
@@ -1151,7 +1185,7 @@
         newPinSuper: document.getElementById('setPinSuper').value.trim()
       });
       if (!res.ok) return showToast(res.error, true);
-      showToast(res.message); localStorage.clear(); loadInit();
+      showToast(res.message); { const id = idPerangkat(); localStorage.clear(); localStorage.setItem('deviceId', id); } loadInit();
     }
 
     setInterval(() => {
@@ -1163,6 +1197,98 @@
     renderPrayerCards();
     updatePrayerCountdown();
     loadInit();
+  </script>
+  <style>
+    .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+    .kal button{min-height:74px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:3px;font-size:10px;line-height:1.3;color:#475569;overflow:hidden}
+    .kal b{display:block;font-size:17px;color:#0f172a}.kal .red b{color:#dc2626}.kal .today{border:2px solid #0f766e}.kal .sel{background:#ccfbf1}
+    .kal i{display:block;height:5px;border-radius:3px;margin-top:2px}
+    #dial{width:260px;height:260px;border:8px solid #0f766e;border-radius:50%;position:relative;margin:auto;background:#fff}
+    #dial div{position:absolute;inset:0;text-align:center;transition:transform .15s}
+  </style>
+  <script>
+    const PASARAN=['Legi','Pahing','Pon','Wage','Kliwon'], HARI=['Ahad','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const LIBUR={'2026-12-24':'Cuti Bersama Natal','2026-12-25':'Hari Natal',
+    '2027-01-01':'Tahun Baru Masehi','2027-01-05':'Isra Mikraj','2027-02-05':'Cuti Bersama Imlek','2027-02-06':'Tahun Baru Imlek','2027-03-08':'Hari Suci Nyepi','2027-03-09':'Cuti Bersama Idulfitri','2027-03-10':'Idulfitri','2027-03-11':'Idulfitri','2027-03-12':'Cuti Bersama Idulfitri','2027-03-15':'Cuti Bersama Idulfitri','2027-03-25':'Cuti Bersama Wafat Yesus Kristus','2027-03-26':'Wafat Yesus Kristus','2027-03-28':'Paskah','2027-05-01':'Hari Buruh','2027-05-06':'Kenaikan Yesus Kristus','2027-05-17':'Iduladha','2027-05-18':'Cuti Bersama Iduladha','2027-05-19':'Cuti Bersama Waisak','2027-05-20':'Waisak','2027-06-01':'Hari Lahir Pancasila','2027-06-06':'Tahun Baru Islam','2027-08-15':'Maulid Nabi','2027-08-17':'Hari Kemerdekaan RI','2027-12-24':'Cuti Bersama Natal','2027-12-25':'Hari Natal','2027-12-26':'Isra Mikraj'};
+    const PERINGATAN={'04-21':'Hari Kartini','05-02':'Hari Pendidikan Nasional','05-20':'Hari Kebangkitan Nasional','10-22':'Hari Santri','10-28':'Hari Sumpah Pemuda','11-10':'Hari Pahlawan','11-25':'Hari Guru','12-22':'Hari Ibu'};
+    const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+    const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    let kalBulan=new Date(new Date().getFullYear(),new Date().getMonth(),1), kalPilih=iso(new Date()), agenda=[];
+    const pasaran=d=>PASARAN[(((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1945,7,17))/864e5)%5+5)%5];
+    function koreksi(){try{return Number(localStorage.getItem('koreksiHijri'))||0}catch(e){return 0}}
+    function hijri(d,opt){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+koreksi(),12);return new Intl.DateTimeFormat('id-u-ca-islamic-umalqura-nu-latn',opt).format(x)}
+    function renderKalender(){
+      const y=kalBulan.getFullYear(),m=kalBulan.getMonth();
+      document.getElementById('kalJudul').textContent=`${BULAN[m]} ${y}`;
+      let h=HARI.map(n=>`<strong class="text-xs py-1">${n==='Ahad'?n:n.slice(0,3)}</strong>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
+      for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
+        const d=new Date(y,m,n),k=iso(d),ag=agenda.filter(a=>a.tanggal===k);
+        const cls=[(d.getDay()===0||LIBUR[k])?'red':'',k===iso(new Date())?'today':'',k===kalPilih?'sel':''].join(' ');
+        h+=`<button type="button" class="${cls}" onclick="pilihTgl('${k}')"><b>${n}</b>${hijri(d,{day:'numeric'}).replace(/\D/g,'')}<br>${pasaran(d)}${ag.slice(0,3).map(a=>`<i style="background:${esc(a.warna)}"></i>`).join('')}</button>`;
+      }
+      document.getElementById('kalGrid').innerHTML=h;
+      const d=new Date(kalPilih+'T12:00'),info=LIBUR[kalPilih]||PERINGATAN[kalPilih.slice(5)]||'';
+      const admin=currentRole!=='GUEST';
+      document.getElementById('kalDetail').innerHTML=`<p class="font-extrabold">${HARI[d.getDay()]} ${pasaran(d)}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</p><p>${hijri(d,{day:'numeric',month:'long',year:'numeric'})}</p>${info?`<p class="text-rose-600 font-bold">${info}</p>`:''}`
+        +agenda.filter(a=>a.tanggal===kalPilih).map(a=>`<div class="p-2 rounded-lg border-l-8 bg-slate-50 flex justify-between gap-2" style="border-color:${esc(a.warna)}"><div><b>${esc(a.judul)}</b><p class="text-xs">${esc(a.keterangan)}</p></div>${admin?`<button type="button" class="text-rose-600 text-xs font-bold" onclick="hapusAgenda('${esc(a.id)}')">Hapus</button>`:''}</div>`).join('');
+      document.getElementById('agendaForm').classList.toggle('hidden',!admin);
+      const p=`${y}-${String(m+1).padStart(2,'0')}`;
+      document.getElementById('kalDaftar').innerHTML=Object.entries(LIBUR).filter(e=>e[0].startsWith(p)).map(e=>`<li class="text-rose-600">${Number(e[0].slice(8))} — ${e[1]}</li>`).concat(agenda.filter(a=>a.tanggal.startsWith(p)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(a=>`<li style="color:${esc(a.warna)}">${Number(a.tanggal.slice(8))} — ${esc(a.judul)}</li>`)).join('')||'<li>Tidak ada libur atau agenda.</li>';
+    }
+    function pilihTgl(k){kalPilih=k;renderKalender()}
+    function geserBulan(n){kalBulan=new Date(kalBulan.getFullYear(),kalBulan.getMonth()+n,1);kalPilih=iso(kalBulan);renderKalender()}
+    async function muatAgenda(){
+      try{const r=await apiGet({action:'agenda'});if(!r.ok)throw 0;agenda=r.data}catch(e){showToast('Agenda belum bisa dimuat. Pastikan Code.gs sudah di-deploy versi baru.',true)}
+      renderKalender();
+    }
+    async function simpanAgenda(){
+      const judul=document.getElementById('agJudul').value.trim();
+      if(!judul)return showToast('Judul agenda wajib diisi.',true);
+      const r=await apiPost({action:'saveAgenda',tanggal:kalPilih,judul,warna:document.getElementById('agWarna').value,keterangan:document.getElementById('agKet').value.trim()});
+      if(!r.ok)return showToast(r.error,true);
+      document.getElementById('agJudul').value=document.getElementById('agKet').value='';showToast(r.message);muatAgenda();
+    }
+    async function hapusAgenda(id){
+      if(!confirm('Hapus agenda ini?'))return;
+      const r=await apiPost({action:'deleteAgenda',id});if(!r.ok)return showToast(r.error,true);showToast(r.message);muatAgenda();
+    }
+    let arahKiblat=0, kompasAktif=false;
+    function hitungKiblat(lat,lng){
+      const r=Math.PI/180,a=lat*r,k=21.4225*r,d=(39.8262-lng)*r;
+      return (Math.atan2(Math.sin(d),Math.cos(a)*Math.tan(k)-Math.sin(a)*Math.cos(d))/r+360)%360;
+    }
+    function setLokasi(lat,lng,label){
+      arahKiblat=hitungKiblat(lat,lng);
+      document.getElementById('kbInfo').innerHTML=`${label}<br><b class="text-2xl">${arahKiblat.toFixed(1)}°</b> dari utara sejati`;
+      putar(0);
+    }
+    function putar(heading){
+      document.getElementById('mawar').style.transform=`rotate(${-heading}deg)`;
+      document.getElementById('jarum').style.transform=`rotate(${arahKiblat-heading}deg)`;
+      const selisih=Math.abs((arahKiblat-heading+540)%360-180);
+      document.getElementById('dial').style.borderColor=kompasAktif&&selisih<3?'#f59e0b':'#0f766e';
+    }
+    function arahHp(e){
+      let h=e.webkitCompassHeading;
+      if(h===undefined){if(!e.absolute||e.alpha===null)return;h=360-e.alpha+(screen.orientation?screen.orientation.angle:0)}
+      kompasAktif=true;document.getElementById('kbStatus').textContent='Kompas aktif. Cincin berubah kuning saat HP menghadap kiblat.';
+      putar(h%360);
+    }
+    async function mulaiKiblat(){
+      const st=document.getElementById('kbStatus');st.textContent='Mencari lokasi dan sensor…';
+      try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+      window.addEventListener('deviceorientationabsolute',arahHp);window.addEventListener('deviceorientation',arahHp);
+      if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>setLokasi(p.coords.latitude,p.coords.longitude,`Lokasi HP (akurasi ±${Math.round(p.coords.accuracy)} m)`),()=>showToast('Izin lokasi tidak diberikan, memakai Sukolilo.',true),{enableHighAccuracy:true,timeout:15000});
+      setTimeout(()=>{if(!kompasAktif)st.textContent='Sensor kompas tidak terdeteksi. Gunakan sudut di atas dengan kompas biasa.'},3000);
+    }
+    const tabAsli=switchTab;
+    switchTab=function(tab){
+      tabAsli(tab);
+      if(tab==='kalender'){renderKalender();muatAgenda()}
+      if(tab==='kiblat')setLokasi(-7.9265,112.7685,'Sukolilo, Jabung, Malang (perkiraan)');
+    };
+    document.getElementById('koreksiHijri').value=String(koreksi());
   </script>
 </body>
 </html>
