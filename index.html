@@ -107,6 +107,7 @@
 
     <div class="p-4 border-t border-slate-100 space-y-2">
       <button id="installAppBtn" onclick="installPwa()" class="w-full py-2 rounded-xl border border-teal-700 text-teal-800 hover:bg-teal-50 text-xs font-bold hidden">Install Aplikasi di HP</button>
+      <button type="button" id="temaBtn" onclick="gantiTema()" class="w-full py-2 rounded-xl border border-white/40 text-white text-xs font-bold">🌙 Mode Gelap</button>
       <a id="downloadApkBtn" download class="block w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center">⬇ Unduh Aplikasi Android (APK)</a>
       <button id="authBtn" onclick="openPinModal()" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition">Masuk Pengurus (PIN)</button>
       <button id="logoutBtn" onclick="logout()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold hidden transition">Keluar ke Mode Tamu</button>
@@ -232,11 +233,10 @@
       <h2 class="text-2xl font-extrabold">Form Perizinan Jamaah</h2>
       <form onsubmit="submitIzinForm(event)" class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">ID Jamaah *</label><input id="izinId" type="text" required placeholder="JMH-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama / ID Jamaah *</label><select id="izinId" data-judul="Pilih Nama Jamaah" data-cari="1" onchange="isiNamaIzin()" style="display:none"><option value="">Memuat nama…</option></select><button type="button" class="pilih-btn" onclick="bukaPilihan(this.previousElementSibling)">-- Pilih nama --</button><input id="izinNama" type="hidden" /></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Izin *</label><input id="izinTanggal" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap *</label><input id="izinNama" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="izinSholat" class="sholat-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">Alasan *</label><textarea id="izinAlasan" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
@@ -821,6 +821,7 @@
       if (tab !== 'scan') stopScanner();
       if (tab === 'scan' || tab === 'manual') loadRecent();
       if (tab === 'manual') isiPilihanJamaah();
+      if (tab === 'izin-form') isiPilihanJamaah('izinId');
       document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -856,11 +857,18 @@
       switchTab('dashboard');
     }
 
+    function isiNamaIzin() {
+      const el = document.getElementById('izinId');
+      document.getElementById('izinNama').value = el.value ? el.options[el.selectedIndex].dataset.nama : '';
+    }
+
     async function submitIzinForm(e) {
       e.preventDefault();
+      if (!document.getElementById('izinId').value) return showToast('Pilih nama jamaah dahulu.', true);
       const res = await apiPost({ action: 'submitIzin', idJamaah: document.getElementById('izinId').value.trim(), tanggalIzin: document.getElementById('izinTanggal').value, nama: document.getElementById('izinNama').value.trim(), waktuSholat: document.getElementById('izinSholat').value, alasan: document.getElementById('izinAlasan').value.trim() });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); e.target.reset();
+      document.getElementById('izinNama').value = ''; labelPilihan(document.getElementById('izinId'));
     }
 
     async function startScanner() {
@@ -1030,13 +1038,13 @@
       return { status: 'IZIN', keterangan: ket ? `Sakit - ${ket}` : 'Sakit' };
     }
 
-    async function isiPilihanJamaah() {
-      const el = document.getElementById('manualId');
+    async function isiPilihanJamaah(id = 'manualId') {
+      const el = document.getElementById(id);
       try {
         const res = await apiGet({ action: 'jamaah' });
         const list = (res.data || []).filter(j => j.statusAktif !== 'NONAKTIF').sort((a, b) => a.nama.localeCompare(b.nama));
         const pilihan = el.value;
-        el.innerHTML = '<option value="">-- Pilih nama --</option>' + list.map(j => `<option value="${esc(j.idJamaah)}">${esc(j.nama)} (${esc(j.idJamaah)})</option>`).join('');
+        el.innerHTML = '<option value="">-- Pilih nama --</option>' + list.map(j => `<option value="${esc(j.idJamaah)}" data-nama="${esc(j.nama)}">${esc(j.nama)} (${esc(j.idJamaah)})</option>`).join('');
         el.value = pilihan;
         labelPilihan(el);
       } catch (e) { showToast('Daftar nama gagal dimuat. Buka ulang menu ini.', true); }
@@ -1308,8 +1316,31 @@
     .kal i{display:block;height:5px;border-radius:3px;margin-top:2px}
     #dial{width:260px;height:260px;border:8px solid #0f766e;border-radius:50%;position:relative;margin:auto;background:#fff}
     #dial div{position:absolute;inset:0;text-align:center;transition:transform .15s}
+    html.dark { color-scheme: dark; }
+    html.dark body, html.dark main { background: #0b1220 !important; color: #e2e8f0 !important; }
+    html.dark :is(.bg-white, .kal button, .pilih-kotak, .pilih-btn, #dial):not(#sidebar *):not(#prayerCardsGrid *) { background-color: #162032; }
+    html.dark main :is(.bg-slate-50, .bg-slate-100) { background-color: #1e293b; }
+    html.dark main :is(.bg-slate-200) { background-color: #334155; }
+    html.dark :is(main, .fixed, #pilihModal) :is(h1, h2, h3, h4, b, strong, label, td, .text-slate-900, .text-slate-800, .text-slate-700, .pilih-item, .pilih-btn):not(#prayerCardsGrid *) { color: #f1f5f9; }
+    html.dark :is(main, .fixed) :is(.text-slate-600, .text-slate-500, .text-slate-400, th, .kal button) { color: #94a3b8; }
+    html.dark :is(main, .fixed, #pilihModal) :is(div, section, table, tbody, tr, td, th, input, select, textarea, button) { border-color: #334155; }
+    html.dark :is(input, select, textarea) { background-color: #0f172a !important; color: #f1f5f9 !important; }
+    html.dark .kal .red b { color: #f87171; }
+    html.dark .kal .sel, html.dark .pilih-item:hover, html.dark .pilih-item.aktif { background-color: #134e4a; }
+    html.dark #sidebar { background: linear-gradient(180deg, #021c16, #0b2e2b); }
+    html.dark #mawar, html.dark #mawar span:not(:first-child) { color: #f1f5f9; }
   </style>
   <script>
+    function pasangTema(gelap) {
+      document.documentElement.classList.toggle('dark', gelap);
+      document.getElementById('temaBtn').textContent = gelap ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+    }
+    function gantiTema() {
+      const gelap = !document.documentElement.classList.contains('dark');
+      pasangTema(gelap);
+      try { localStorage.setItem('tema', gelap ? 'gelap' : 'terang'); } catch (e) {}
+    }
+    try { pasangTema(localStorage.getItem('tema') === 'gelap'); } catch (e) {}
     const PASARAN=['Legi','Pahing','Pon','Wage','Kliwon'], HARI=['Ahad','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
     const LIBUR={'2026-12-24':'Cuti Bersama Natal','2026-12-25':'Hari Natal',
