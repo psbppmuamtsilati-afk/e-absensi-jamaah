@@ -596,7 +596,53 @@
       } catch (e) { return 'tanpa-penyimpanan'; }
     }
 
-    async function apiPost(payload) {
+    const antreanPost = new Map();
+    function apiPost(payload) {
+      const kunci = JSON.stringify(payload);
+      if (antreanPost.has(kunci)) return antreanPost.get(kunci);
+      if (!document.getElementById('sibuk')) document.body.insertAdjacentHTML('beforeend', '<div id="sibuk"><span>⏳ Menyimpan…</span></div>');
+      const janji = kirimPost(payload).finally(() => {
+        antreanPost.delete(kunci);
+        const el = document.getElementById('sibuk');
+        if (!antreanPost.size && el) el.remove();
+        if (/izin/i.test(payload.action)) cekNotif();
+      });
+      antreanPost.set(kunci, janji);
+      return janji;
+    }
+
+    let izinSebelumnya = 0;
+    async function cekNotif() {
+      try {
+        const r = await apiGet({ action: 'notif' });
+        if (!r.ok) return;
+        const admin = currentRole !== 'GUEST';
+        const menu = document.querySelector('.nav-item[data-tab="verifikasi-izin"]');
+        const tombolMenu = document.querySelector('header button');
+        [menu, tombolMenu].forEach(el => {
+          if (!el) return;
+          let l = el.querySelector('.lencana');
+          if (!l) { l = document.createElement('span'); l.className = 'lencana'; el.appendChild(l); }
+          l.textContent = r.menunggu;
+          l.style.display = r.menunggu ? '' : 'none';
+        });
+        if (admin && r.menunggu > izinSebelumnya) showToast(`Ada ${r.menunggu} izin menunggu persetujuan.`);
+        izinSebelumnya = admin ? r.menunggu : 0;
+        const punya = window.AndroidApp && window.AndroidApp.versi ? window.AndroidApp.versi() : 0;
+        if (punya && r.versi > punya && /^https:\/\//.test(r.apk) && !document.getElementById('updateBox')) {
+          const box = document.createElement('div');
+          box.id = 'updateBox';
+          box.innerHTML = '<div style="flex:1"><b>Versi baru tersedia</b><br><small>Perbarui aplikasi E-Absensi.</small></div><a>Update</a><button type="button">✕</button>';
+          box.querySelector('a').href = r.apk;
+          box.querySelector('button').onclick = () => box.remove();
+          document.body.appendChild(box);
+        }
+      } catch (e) {}
+    }
+    setTimeout(cekNotif, 1500);
+    setInterval(() => { if (!document.hidden) cekNotif(); }, 60000);
+
+    async function kirimPost(payload) {
       const body = Object.assign({}, payload, currentPin ? { pin: currentPin } : {}, { deviceId: idPerangkat() });
       const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
       return JSON.parse(await res.text());
@@ -780,7 +826,7 @@
         const rows = sum.recentAbsensi || [];
         document.getElementById('recentTableBody').innerHTML = rows.length ? rows.map(r => {
           const badge = r.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : r.status === 'IZIN' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800';
-          return `<tr><td class="px-4 py-3 text-xs">${r.tanggal} ${r.jam}</td><td class="px-4 py-3 font-semibold">${r.idJamaah} — ${r.nama}</td><td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span></td><td class="px-4 py-3 text-xs text-slate-500">${r.metode}</td></tr>`;
+          return `<tr><td class="px-4 py-3 text-xs">${r.tanggal} ${r.jam}</td><td class="px-4 py-3 font-semibold">${r.idJamaah} — ${r.nama}</td><td class="px-4 py-3 font-bold text-teal-800">${r.waktuSholat}</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status}</span>${r.status === 'IZIN' && r.alasan ? `<p class="mt-1 text-xs text-slate-500" style="max-width:220px;min-width:120px">${esc(r.alasan)}</p>` : ''}</td><td class="px-4 py-3 text-xs text-slate-500">${r.metode}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada data bulan ini.</td></tr>';
       } catch (e) { showToast('Gagal memuat data dari Apps Script.', true); }
     }
@@ -1197,8 +1243,8 @@
       document.getElementById('izinTableBody').innerHTML = izinCache.length ? izinCache.map((x, idx) => `<tr>
         <td class="px-3 py-3"><input type="checkbox" value="${x.idIzin}" onchange="updateSelCount('izn-cb','iznSelCount')" class="izn-cb w-4 h-4 accent-teal-700" /></td>
         <td class="px-4 py-3 text-xs font-bold">${x.tanggalIzin}<br><span class="text-teal-700">${x.waktuSholat}</span></td>
-        <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${x.nama}</span></td>
-        <td class="px-4 py-3 text-xs">${x.alasan}</td>
+        <td class="px-4 py-3"><span class="font-mono text-xs">${x.idJamaah}</span><br><span class="font-bold">${esc(x.nama)}</span></td>
+        <td class="px-4 py-3 text-xs">${esc(x.alasan)}</td>
         <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${x.statusVerifikasi === 'IZIN' ? 'bg-sky-100 text-sky-800' : x.statusVerifikasi === 'ALFA' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${x.statusVerifikasi}</span></td>
         <td class="px-4 py-3 space-x-1 whitespace-nowrap">
           <button onclick="verifIzin('${x.idIzin}','ACC')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">ACC</button>
@@ -1210,8 +1256,10 @@
     }
 
     async function verifIzin(idIzin, keputusan) {
+      const baris = document.querySelector(`.izn-cb[value="${idIzin}"]`)?.closest('tr');
+      if (baris) baris.style.opacity = '.4';
       const res = await apiPost({ action: 'verifikasiIzin', idIzin, keputusan });
-      if (!res.ok) return showToast(res.error, true);
+      if (!res.ok) { if (baris) baris.style.opacity = ''; return showToast(res.error, true); }
       showToast(res.message); loadIzin(); loadInit();
     }
 
@@ -1345,6 +1393,12 @@
     html.dark main .bg-rose-50, html.dark main .bg-rose-100 { background-color: #4c0f22; }
     html.dark main .bg-slate-50\/70 { background-color: #1e293b; }
     html.dark main :is(.bg-slate-800, .bg-slate-900) { background-color: #475569; }
+    html.dark #authBtn { background: #fff !important; color: #0f766e !important; }
+    .lencana { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 6px; border-radius: 10px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
+    #sibuk { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; }
+    #sibuk span { padding: 8px 18px; border-radius: 20px; background: #0f766e; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+    #updateBox { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 95; max-width: 420px; margin: auto; padding: 14px; border-radius: 16px; background: #0f766e; color: #fff; display: flex; gap: 10px; align-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+    #updateBox a { background: #fff; color: #0f766e; padding: 8px 14px; border-radius: 10px; font-weight: 800; }
   </style>
   <script>
     function pasangTema(gelap) {
