@@ -264,16 +264,16 @@
 
     <section id="tab-kalender" class="hidden space-y-4 max-w-3xl">
       <h2 class="text-2xl font-extrabold">Kalender & Agenda</h2>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between"><button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="geserBulan(-1)">‹</button><b id="kalJudul"></b><button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="geserBulan(1)">›</button></div>
-        <div id="kalGrid" class="kal"></div>
-        <label class="block text-xs">Koreksi tanggal Hijriah <select id="koreksiHijri" onchange="try{localStorage.setItem('koreksiHijri',this.value)}catch(e){};renderKalender()"><option>-2</option><option>-1</option><option value="0">0</option><option>1</option><option>2</option></select></label>
-      </div>
-      <div id="kalDetail" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-sm"></div>
-      <div id="agendaForm" class="hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-2"><b class="text-sm">Tambah agenda pada tanggal terpilih</b>
-        <input id="agJudul" class="w-full border border-slate-300 rounded-xl p-2 text-sm" placeholder="Contoh: Rapat Pengurus" maxlength="100"><input id="agKet" class="w-full border border-slate-300 rounded-xl p-2 text-sm" placeholder="Jam, tempat, keterangan" maxlength="300"><select id="agWarna" class="w-full border border-slate-300 rounded-xl p-2 text-sm"><option value="#2563eb">Biru - Rapat</option><option value="#16a34a">Hijau - Kegiatan</option><option value="#d97706">Kuning - Pengingat</option><option value="#7c3aed">Ungu - Pengajian</option><option value="#dc2626">Merah - Penting</option><option value="#475569">Abu - Lainnya</option></select>
-        <button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="simpanAgenda()">Simpan Agenda</button></div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200"><b class="text-sm">Libur & agenda bulan ini</b><ul id="kalDaftar" class="text-sm font-semibold"></ul></div>
+      <div class="flex items-center justify-between gap-2"><button type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold" onclick="geserBulan(-1)">‹</button><div class="text-center"><b id="kalJudul"></b><p id="kalHijri" class="text-xs font-bold text-teal-700"></p></div><button type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold" onclick="geserBulan(1)">›</button></div>
+      <div class="flex items-center justify-between gap-2"><button type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-sm" onclick="keHariIni()">Hari ini</button>
+        <label class="text-xs font-bold">Koreksi Hijriyah <select id="koreksiHijri" class="border border-slate-300 rounded-xl p-2 bg-white" onchange="try{localStorage.setItem('koreksiHijri',this.value)}catch(e){};renderKalender()"><option>-2</option><option>-1</option><option value="0">0</option><option>1</option><option>2</option></select></label></div>
+      <div id="kalGrid" class="kal"></div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2"><b class="text-sm">Libur, hari besar & agenda bulan ini</b><div id="kalDaftar" class="space-y-1 text-sm"></div></div>
+      <div id="agendaForm" class="hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-2"><b class="text-sm">Tambah Agenda (Admin)</b>
+        <div class="grid grid-cols-2 gap-2"><input id="agTanggal" type="date" class="w-full min-w-0 border border-slate-300 rounded-xl p-2.5 text-sm bg-white"><input id="agJam" type="time" class="w-full min-w-0 border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+        <input id="agJudul" class="w-full min-w-0 border border-slate-300 rounded-xl p-2.5 text-sm bg-white" placeholder="Judul, mis. Rapat Asatidz" maxlength="100"><input id="agKet" class="w-full min-w-0 border border-slate-300 rounded-xl p-2.5 text-sm bg-white" placeholder="Tempat / keterangan" maxlength="280"></div>
+        <label class="text-sm font-bold">Warna kotak <select id="agWarna" class="border border-slate-300 rounded-xl p-2 bg-white"></select></label>
+        <button type="button" class="w-full py-2.5 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="simpanAgenda()">Simpan Agenda</button></div>
     </section>
 
     <section id="tab-kiblat" class="hidden space-y-4 max-w-md">
@@ -1437,10 +1437,16 @@
     .pilih-item:hover,.pilih-item.aktif{background:#ccfbf1}
     .pilih-item i{width:14px;height:14px;border-radius:50%;flex:none;font-style:normal}
     .pilih-item i.huruf{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+    #tab-kalender#tab-kalender .agd, #tab-kalender#tab-kalender .agd * { color: #0f172a !important; }
+    #tab-kalender#tab-kalender .agd .hps { color: #be123c !important; }
+    html.dark #tab-kalender#tab-kalender .kal .red:not(.agd) b { color: #f87171 !important; }
+    #tab-kalender#tab-kalender .kal .red.agd b { color: #dc2626 !important; }
+    #tab-kalender#tab-kalender .agd select { background: transparent !important; }
+    .kal i{width:6px;margin:3px auto 0;height:6px!important;border-radius:50%!important;background:#b45309}
     .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
     .kal button{min-height:74px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:3px;font-size:10px;line-height:1.3;color:#475569;overflow:hidden}
     .kal b{display:block;font-size:17px;color:#0f172a}.kal .red b{color:#dc2626}.kal .today{border:2px solid #0f766e}.kal .sel{background:#ccfbf1}
-    .kal i{display:block;height:5px;border-radius:3px;margin-top:2px}
+    .kal i{display:block}
     #dial{width:260px;height:260px;border:8px solid #0f766e;border-radius:50%;position:relative;margin:auto;background:#fff}
     #dial div{position:absolute;inset:0;text-align:center;transition:transform .15s}
     html.dark { color-scheme: dark; }
@@ -1501,36 +1507,60 @@
     const pasaran=d=>PASARAN[(((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1945,7,17))/864e5)%5+5)%5];
     function koreksi(){try{return Number(localStorage.getItem('koreksiHijri'))||0}catch(e){return 0}}
     function hijri(d,opt){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+koreksi(),12);return new Intl.DateTimeFormat('id-u-ca-islamic-umalqura-nu-latn',opt).format(x)}
+    const WARNA_AGENDA={'#ca8a04':['Kuning','#fef08a'],'#2563eb':['Biru','#bfdbfe'],'#d97706':['Jingga','#fed7aa'],'#16a34a':['Hijau','#bbf7d0'],'#7c3aed':['Ungu','#ddd6fe'],'#dc2626':['Merah','#fecaca'],'#475569':['Abu','#e2e8f0']};
+    const pastel=w=>(WARNA_AGENDA[w]||WARNA_AGENDA['#2563eb'])[1];
+    const opsiWarna=w=>Object.entries(WARNA_AGENDA).map(([v,x])=>`<option value="${v}" ${v===w?'selected':''}>${x[0]}</option>`).join('');
+    // jam disimpan di awal keterangan: "19:30 | Tempat"
+    function uraiKet(a){const m=String(a.keterangan||'').match(/^(\d{2}:\d{2}) \| ?(.*)$/);return m?{jam:m[1],ket:m[2]}:{jam:'',ket:a.keterangan||''}}
     function renderKalender(){
-      const y=kalBulan.getFullYear(),m=kalBulan.getMonth();
+      const y=kalBulan.getFullYear(),m=kalBulan.getMonth(),akhir=new Date(y,m+1,0).getDate(),admin=currentRole!=='GUEST';
       document.getElementById('kalJudul').textContent=`${BULAN[m]} ${y}`;
-      let h=HARI.map(n=>`<strong class="text-xs py-1">${n==='Ahad'?n:n.slice(0,3)}</strong>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
-      for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
+      const bh=d=>hijri(d,{month:'long',year:'numeric'}).replace(/\s*H$/,'');
+      const h1=bh(new Date(y,m,1)),h2=bh(new Date(y,m,akhir));
+      document.getElementById('kalHijri').textContent=(h1===h2?h1:`${h1} – ${h2}`)+' H';
+      let h=HARI.map((n,i)=>`<strong class="text-xs py-1 ${i?'':'text-rose-600'}">${i?n.slice(0,3):'Ahd'}</strong>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
+      for(let n=1;n<=akhir;n++){
         const d=new Date(y,m,n),k=iso(d),ag=agenda.filter(a=>a.tanggal===k);
-        const cls=[(d.getDay()===0||LIBUR[k])?'red':'',k===iso(new Date())?'today':'',k===kalPilih?'sel':''].join(' ');
-        h+=`<button type="button" class="${cls}" onclick="pilihTgl('${k}')"><b>${n}</b>${hijri(d,{day:'numeric'}).replace(/\D/g,'')}<br>${pasaran(d)}${ag.slice(0,3).map(a=>`<i style="background:${esc(a.warna)}"></i>`).join('')}</button>`;
+        const cls=[(d.getDay()===0||LIBUR[k])?'red':'',k===iso(new Date())?'today':'',k===kalPilih?'sel':'',ag.length?'agd':''].join(' ');
+        h+=`<button type="button" class="${cls}" ${ag.length?`style="background:${pastel(ag[0].warna)}!important"`:''} onclick="pilihTgl('${k}')"><b>${n}</b>${hijri(d,{day:'numeric'}).replace(/\D/g,'')}<br>${pasaran(d)}${ag.length?'<i></i>':''}</button>`;
       }
       document.getElementById('kalGrid').innerHTML=h;
-      const d=new Date(kalPilih+'T12:00'),info=LIBUR[kalPilih]||PERINGATAN[kalPilih.slice(5)]||'';
-      const admin=currentRole!=='GUEST';
-      document.getElementById('kalDetail').innerHTML=`<p class="font-extrabold">${HARI[d.getDay()]} ${pasaran(d)}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</p><p>${hijri(d,{day:'numeric',month:'long',year:'numeric'})}</p>${info?`<p class="text-rose-600 font-bold">${info}</p>`:''}`
-        +agenda.filter(a=>a.tanggal===kalPilih).map(a=>`<div class="p-2 rounded-lg border-l-8 bg-slate-50 flex justify-between gap-2" style="border-color:${esc(a.warna)}"><div><b>${esc(a.judul)}</b><p class="text-xs">${esc(a.keterangan)}</p></div>${admin?`<button type="button" class="text-rose-600 text-xs font-bold" onclick="hapusAgenda('${esc(a.id)}')">Hapus</button>`:''}</div>`).join('');
+      const daftar=[];
+      for(let n=1;n<=akhir;n++){
+        const d=new Date(y,m,n),k=iso(d),awal=`<b>${n}</b> ${pasaran(d)} · `;
+        if(LIBUR[k])daftar.push(`<div class="py-2 border-b border-slate-100">${awal}<span class="${LIBUR[k].startsWith('Cuti')?'text-amber-800':'text-rose-600'} font-bold">${LIBUR[k]}</span></div>`);
+        else if(PERINGATAN[k.slice(5)])daftar.push(`<div class="py-2 border-b border-slate-100">${awal}${PERINGATAN[k.slice(5)]}</div>`);
+        agenda.filter(a=>a.tanggal===k).sort((a,b)=>uraiKet(a).jam.localeCompare(uraiKet(b).jam)).forEach(a=>{
+          const u=uraiKet(a);
+          daftar.push(`<div class="agd flex items-center justify-between gap-2 px-3 py-2 rounded-xl" style="background:${pastel(a.warna)}"><p>${awal}${u.jam?u.jam+' ':''}<b>${esc(a.judul)}</b>${u.ket?' 📍 '+esc(u.ket):''}</p>${admin?`<div class="flex items-center gap-2 shrink-0"><select class="text-xs rounded-md border border-slate-400 p-0.5" onchange="gantiWarna('${esc(a.id)}',this.value)">${opsiWarna(a.warna)}</select><button type="button" class="hps text-xs font-bold" onclick="hapusAgenda('${esc(a.id)}')">Hapus</button></div>`:''}</div>`);
+        });
+      }
+      document.getElementById('kalDaftar').innerHTML=daftar.join('')||'<p class="py-2">Tidak ada libur atau agenda.</p>';
       document.getElementById('agendaForm').classList.toggle('hidden',!admin);
-      const p=`${y}-${String(m+1).padStart(2,'0')}`;
-      document.getElementById('kalDaftar').innerHTML=Object.entries(LIBUR).filter(e=>e[0].startsWith(p)).map(e=>`<li class="text-rose-600">${Number(e[0].slice(8))} — ${e[1]}</li>`).concat(agenda.filter(a=>a.tanggal.startsWith(p)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(a=>`<li style="color:${esc(a.warna)}">${Number(a.tanggal.slice(8))} — ${esc(a.judul)}</li>`)).join('')||'<li>Tidak ada libur atau agenda.</li>';
     }
-    function pilihTgl(k){kalPilih=k;renderKalender()}
+    function pilihTgl(k){kalPilih=k;document.getElementById('agTanggal').value=k;renderKalender()}
     function geserBulan(n){kalBulan=new Date(kalBulan.getFullYear(),kalBulan.getMonth()+n,1);kalPilih=iso(kalBulan);renderKalender()}
+    function keHariIni(){const t=new Date();kalBulan=new Date(t.getFullYear(),t.getMonth(),1);pilihTgl(iso(t))}
     async function muatAgenda(){
       try{const r=await apiGet({action:'agenda'});if(!r.ok)throw 0;agenda=r.data}catch(e){showToast('Agenda belum bisa dimuat. Pastikan Code.gs sudah di-deploy versi baru.',true)}
       renderKalender();
     }
     async function simpanAgenda(){
-      const judul=document.getElementById('agJudul').value.trim();
-      if(!judul)return showToast('Judul agenda wajib diisi.',true);
-      const r=await apiPost({action:'saveAgenda',tanggal:kalPilih,judul,warna:document.getElementById('agWarna').value,keterangan:document.getElementById('agKet').value.trim()});
+      const v=id=>document.getElementById(id).value.trim();
+      const tanggal=v('agTanggal'),judul=v('agJudul'),jam=v('agJam');
+      if(!tanggal||!judul)return showToast('Tanggal dan judul wajib diisi.',true);
+      const r=await apiPost({action:'saveAgenda',tanggal,judul,warna:v('agWarna'),keterangan:jam?`${jam} | ${v('agKet')}`:v('agKet')});
       if(!r.ok)return showToast(r.error,true);
-      document.getElementById('agJudul').value=document.getElementById('agKet').value='';showToast(r.message);muatAgenda();
+      ['agJudul','agKet','agJam'].forEach(id=>document.getElementById(id).value='');
+      kalPilih=tanggal;kalBulan=new Date(Number(tanggal.slice(0,4)),Number(tanggal.slice(5,7))-1,1);
+      showToast(r.message);muatAgenda();
+    }
+    // ganti warna = simpan salinan baru, lalu hapus yang lama
+    async function gantiWarna(id,warna){
+      const a=agenda.find(x=>x.id===id);if(!a)return;
+      const r=await apiPost({action:'saveAgenda',tanggal:a.tanggal,judul:a.judul,warna,keterangan:a.keterangan});
+      if(!r.ok)return showToast(r.error,true);
+      await apiPost({action:'deleteAgenda',id});showToast('Warna diganti.');muatAgenda();
     }
     async function hapusAgenda(id){
       if(!confirm('Hapus agenda ini?'))return;
@@ -1572,6 +1602,8 @@
       if(tab==='kiblat')setLokasi(-7.9265,112.7685,'Sukolilo, Jabung, Malang (perkiraan)');
     };
     document.getElementById('koreksiHijri').value=String(koreksi());
+    document.getElementById('agWarna').innerHTML=opsiWarna('#ca8a04');
+    document.getElementById('agTanggal').value=iso(new Date());
   </script>
 </body>
 </html>
