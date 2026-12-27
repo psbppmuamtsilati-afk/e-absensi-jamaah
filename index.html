@@ -343,20 +343,19 @@
     </section>
 
     <!-- SISA ALFA -->
-    <section id="tab-sisa" class="hidden space-y-5">
-      <h2 class="text-2xl font-extrabold">Sisa Jamaah Belum Ter-Scan &amp; Tidak Izin</h2>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-end">
-        <div><label class="block text-xs font-bold text-slate-600 mb-1">Tanggal</label><input id="sisaTanggal" type="date" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" /></div>
-        <div><label class="block text-xs font-bold text-slate-600 mb-1">Waktu Sholat</label><select id="sisaSholat" class="sholat-select px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select></div>
-        <button onclick="loadSisa()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">Cek Sisa</button>
-        <button onclick="finalizeSisa()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold ml-auto">Tetapkan Semua Sisa Jadi ALFA</button>
+    <section id="tab-sisa" class="hidden space-y-4">
+      <h2 class="text-2xl font-extrabold">Belum Scan / Absen</h2>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-end">
+        <label class="text-xs font-bold text-slate-600">Dari<br><input id="sisaDari" type="date" onchange="tampilSisa()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></label>
+        <label class="text-xs font-bold text-slate-600">Sampai<br><input id="sisaSampai" type="date" onchange="tampilSisa()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></label>
+        <label class="text-xs font-bold text-slate-600">Hari<br><select id="sisaHari" onchange="tampilSisa()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="">Semua hari</option><option value="0">Ahad</option><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Sholat<br><select id="sisaSholat" onchange="tampilSisa()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="">Semua</option><option>SUBUH</option><option>DZUHUR</option><option>ASHAR</option><option>MAGHRIB</option><option>ISYA</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Nama / ID<br><input id="sisaCari" oninput="tampilSisa()" placeholder="Cari…" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></label>
+        <button type="button" onclick="loadSisa()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">Muat Ulang</button>
+        <button type="button" onclick="finalizeSisa()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">Jadikan ALFA</button>
       </div>
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kamar/Alamat</th><th class="px-4 py-3">Status</th></tr></thead>
-          <tbody id="sisaTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
+      <p id="sisaRingkas" class="text-sm font-bold"></p>
+      <div id="sisaDaftar" class="space-y-2"></div>
     </section>
 
     <!-- JAMAAH -->
@@ -612,6 +611,7 @@
     }
 
     let izinSebelumnya = 0;
+    let sisaAdmin = false;
     async function cekNotif() {
       try {
         const r = await apiGet({ action: 'notif' });
@@ -628,6 +628,7 @@
         });
         if (admin && r.menunggu > izinSebelumnya) showToast(`Ada ${r.menunggu} izin menunggu persetujuan.`);
         izinSebelumnya = admin ? r.menunggu : 0;
+        if (admin !== sisaAdmin) { sisaAdmin = admin; cekSisaBelum(); }
         const punya = window.AndroidApp && window.AndroidApp.versi ? window.AndroidApp.versi() : 0;
         if (punya && r.versi > punya && /^https:\/\//.test(r.apk) && !document.getElementById('updateBox')) {
           const box = document.createElement('div');
@@ -820,7 +821,7 @@
         document.getElementById('statPersen').textContent = `${sum.persentaseHadir || 0}%`;
         renderSholatBreakdown(sum.perSholat);
 
-        ['izinTanggal', 'manualTanggal', 'sisaTanggal', 'rekapTanggal'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = sum.tanggalIso; });
+        ['izinTanggal', 'manualTanggal', 'rekapTanggal'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = sum.tanggalIso; });
         ['absFilterBulan', 'izinFilterBulan'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = sum.bulanPrefix; });
 
         const rows = sum.recentAbsensi || [];
@@ -1096,8 +1097,6 @@
       } catch (e) { showToast('Daftar nama gagal dimuat. Buka ulang menu ini.', true); }
     }
 
-    let sisaCtx = null;
-
     const WARNA_STATUS = { HADIR: '#059669', IZIN: '#0284c7', SAKIT: '#d97706', ALFA: '#e11d48' };
 
     function labelPilihan(sel) {
@@ -1142,23 +1141,97 @@
       };
     }
 
+    let dataSisa = [];
+    const WAKTU_SISA = ['SUBUH', 'DZUHUR', 'ASHAR', 'MAGHRIB', 'ISYA'];
+    const tglValid = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '');
+
+    // Semua jamaah aktif x semua hari x 5 waktu, dikurangi yang sudah absen atau mengajukan izin
+    async function hitungSisa() {
+      const [j, a, z] = await Promise.all([apiGet({ action: 'jamaah' }), apiGet({ action: 'absensi', bulan: 'ALL' }), apiGet({ action: 'izin', bulan: 'ALL' })]);
+      if (!j.ok || !a.ok || !z.ok) throw new Error('Gagal memuat data');
+      const kunci = (t, w, id) => `${t}|${w}|${String(id).trim().toUpperCase()}`;
+      const sudah = new Set(a.data.map(x => kunci(x.tanggalIso, x.waktuSholat, x.idJamaah)));
+      z.data.filter(x => ['MENUNGGU', 'IZIN', 'ACC'].includes(String(x.statusVerifikasi).toUpperCase()))
+        .forEach(x => sudah.add(kunci(x.tanggalIzin, x.waktuSholat, x.idJamaah)));
+      const kini = new Date(), hariIni = iso(kini);
+      const jamKini = `${String(kini.getHours()).padStart(2, '0')}:${String(kini.getMinutes()).padStart(2, '0')}`;
+      const mulai = a.data.map(x => x.tanggalIso).filter(tglValid).sort()[0] || hariIni;
+      const hasil = [];
+      const d = new Date(mulai + 'T12:00');
+      for (let n = 0; n < 400 && iso(d) <= hariIni; n++, d.setDate(d.getDate() + 1)) {
+        const t = iso(d);
+        const waktu = WAKTU_SISA.filter(w => t < hariIni || (prayerTimesToday[w] && prayerTimesToday[w] <= jamKini));
+        for (const o of j.data) {
+          if (o.statusAktif === 'NONAKTIF' || (tglValid(o.tanggalDaftar) && t < o.tanggalDaftar)) continue;
+          for (const w of waktu) if (!sudah.has(kunci(t, w, o.idJamaah))) hasil.push({ t, w, hari: d.getDay(), id: o.idJamaah, nama: o.nama });
+        }
+      }
+      return hasil;
+    }
+
+    function lencanaSisa() {
+      const el = document.querySelector('.nav-item[data-tab="sisa"]');
+      if (!el) return;
+      let l = el.querySelector('.lencana');
+      if (!l) { l = document.createElement('span'); l.className = 'lencana'; el.appendChild(l); }
+      l.textContent = dataSisa.length > 999 ? '999+' : dataSisa.length;
+      l.style.display = dataSisa.length && currentRole !== 'GUEST' ? '' : 'none';
+    }
+
+    async function cekSisaBelum() {
+      if (currentRole === 'GUEST') { dataSisa = []; return lencanaSisa(); }
+      try { dataSisa = await hitungSisa(); lencanaSisa(); } catch (e) {}
+    }
+
     async function loadSisa() {
-      const ctx = { tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value };
-      const res = await apiGet({ action: 'sisa', ...ctx });
-      sisaCtx = ctx;
-      const list = res.data || [];
-      document.getElementById('sisaTableBody').innerHTML = list.length ? list.map(j => `<tr><td class="px-4 py-3 font-mono font-bold">${j.idJamaah}</td><td class="px-4 py-3 font-semibold">${j.nama}</td><td class="px-4 py-3 text-slate-500">${j.alamatKamar || '-'}</td><td class="px-4 py-3"><select data-id="${j.idJamaah}" data-judul="${esc(j.nama)}" onchange="setStatusSisa(this)" style="display:none"><option value="">Pilih…</option><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="ALFA">Alfa</option></select><button type="button" class="pilih-btn kecil" onclick="bukaPilihan(this.previousElementSibling)">Pilih status</button></td></tr>`).join('') : '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada sisa jamaah.</td></tr>';
+      document.getElementById('sisaRingkas').textContent = 'Memuat data…';
+      try { dataSisa = await hitungSisa(); }
+      catch (e) { document.getElementById('sisaRingkas').textContent = 'Gagal memuat. Tekan Muat Ulang.'; return; }
+      const dari = document.getElementById('sisaDari'), sampai = document.getElementById('sisaSampai');
+      if (!dari.value && dataSisa.length) dari.value = dataSisa[0].t;
+      if (!sampai.value) sampai.value = iso(new Date());
+      lencanaSisa(); tampilSisa();
+    }
+
+    function saringSisa() {
+      const v = id => document.getElementById(id).value;
+      const q = v('sisaCari').trim().toLowerCase();
+      return dataSisa.filter(x => (!v('sisaDari') || x.t >= v('sisaDari')) && (!v('sisaSampai') || x.t <= v('sisaSampai'))
+        && (v('sisaHari') === '' || String(x.hari) === v('sisaHari')) && (!v('sisaSholat') || x.w === v('sisaSholat'))
+        && (!q || `${x.nama} ${x.id}`.toLowerCase().includes(q)));
+    }
+
+    function tampilSisa() {
+      const list = saringSisa(), orang = new Map();
+      list.forEach(x => { if (!orang.has(x.id)) orang.set(x.id, []); orang.get(x.id).push(x); });
+      document.getElementById('sisaRingkas').textContent = list.length ? `${orang.size} orang, ${list.length} waktu sholat belum absen` : 'Tidak ada yang belum absen pada filter ini.';
+      const wadah = document.getElementById('sisaDaftar');
+      wadah.innerHTML = '';
+      orang.forEach(isi => {
+        const d = document.createElement('details');
+        d.className = 'bg-white rounded-2xl border border-slate-200 p-3';
+        d.innerHTML = `<summary class="font-bold text-sm" style="cursor:pointer">${esc(isi[0].nama)} <span class="text-xs text-slate-500">(${esc(isi[0].id)})</span><span class="lencana">${isi.length}</span></summary><div></div>`;
+        // rincian dibuat saat dibuka agar daftar tetap cepat
+        d.ontoggle = () => {
+          const rinci = d.lastElementChild;
+          if (!d.open || rinci.childElementCount) return;
+          rinci.innerHTML = isi.slice().reverse().map(x => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100"><p class="text-xs"><b>${HARI[x.hari]}, ${Number(x.t.slice(8))} ${BULAN[Number(x.t.slice(5, 7)) - 1]} ${x.t.slice(0, 4)}</b><br>Sholat ${x.w}</p><div><select data-id="${esc(x.id)}" data-t="${x.t}" data-w="${x.w}" data-judul="${esc(x.nama)} - ${x.w}" onchange="setStatusSisa(this)" style="display:none"><option value="">Pilih…</option><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option><option value="ALFA">Alfa</option></select><button type="button" class="pilih-btn kecil" onclick="bukaPilihan(this.previousElementSibling)">Pilih status</button></div></div>`).join('');
+        };
+        wadah.appendChild(d);
+      });
     }
 
     async function setStatusSisa(el) {
-      if (!el.value || !sisaCtx) return;
+      if (!el.value) return;
+      const { id, t, w } = el.dataset;
       el.disabled = true;
       try {
-        const res = await apiPost({ action: 'manualAbsen', idJamaah: el.dataset.id, ...sisaCtx, ...statusKirim(el.value, '') });
+        const res = await apiPost({ action: 'manualAbsen', idJamaah: id, tanggal: t, waktuSholat: w, ...statusKirim(el.value, '') });
         if (!res.ok) throw new Error(res.error);
         showToast(`${res.record.nama}: ${el.options[el.selectedIndex].text}`);
-        el.closest('tr').remove();
-        loadInit();
+        dataSisa = dataSisa.filter(x => !(x.id === id && x.t === t && x.w === w));
+        el.parentElement.parentElement.remove();
+        lencanaSisa(); loadInit();
       } catch (e) {
         showToast(e.message || 'Gagal menyimpan.', true);
         el.disabled = false; el.value = ''; labelPilihan(el);
@@ -1166,10 +1239,16 @@
     }
 
     async function finalizeSisa() {
-      const res = await apiPost({ action: 'finalizeSisaAlfa', tanggal: document.getElementById('sisaTanggal').value, waktuSholat: document.getElementById('sisaSholat').value });
+      const t = document.getElementById('sisaDari').value, w = document.getElementById('sisaSholat').value;
+      if (!t || t !== document.getElementById('sisaSampai').value || !w) return showToast('Untuk ALFA massal, samakan Dari dan Sampai, lalu pilih satu waktu sholat.', true);
+      if (!confirm(`Jadikan ALFA semua yang belum absen ${w} tanggal ${t}?`)) return;
+      const res = await apiPost({ action: 'finalizeSisaAlfa', tanggal: t, waktuSholat: w });
       if (!res.ok) return showToast(res.error, true);
       showToast(res.message); loadSisa(); loadInit();
     }
+
+    setTimeout(cekSisaBelum, 4000);
+    setInterval(() => { if (!document.hidden) cekSisaBelum(); }, 300000);
 
     async function loadJamaah() {
       const res = await apiGet({ action: 'jamaah' });
