@@ -76,6 +76,7 @@
       <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item active w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Dashboard</button>
       <button onclick="switchTab('rekap')" data-tab="rekap" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Rekap Jamaah</button>
       <button onclick="switchTab('izin-form')" data-tab="izin-form" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-100 transition">Form Perizinan</button>
+      <button onclick="switchTab('fikih')" data-tab="fikih" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl transition">Monitoring Fikih</button>
       <button onclick="switchTab('kalender')" data-tab="kalender" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl transition">Kalender & Agenda</button>
       <button onclick="switchTab('kiblat')" data-tab="kiblat" class="nav-item w-full text-left px-3.5 py-2.5 rounded-xl transition">Kompas Kiblat</button>
 
@@ -255,6 +256,7 @@
           <button onclick="startScanner()" class="flex-1 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Mulai Kamera</button>
           <button onclick="stopScanner()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-800 font-bold text-sm">Hentikan</button>
         </div>
+        <button type="button" id="suaraBtn" onclick="gantiSuara()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">🔊 Suara scan: aktif</button>
         <div id="scanResult" class="p-3.5 rounded-xl bg-slate-50 border text-sm font-semibold text-slate-700">Menunggu scan QR...</div>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
@@ -285,6 +287,19 @@
         <p id="kbStatus" class="text-xs text-slate-500">Letakkan HP mendatar, jauhkan dari magnet dan besi.</p>
         <button type="button" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold" onclick="mulaiKiblat()">Gunakan Lokasi & Aktifkan Kompas</button>
       </div>
+    </section>
+
+    <section id="tab-fikih" class="hidden space-y-4 max-w-4xl">
+      <h2 class="text-2xl font-extrabold">Monitoring Waktu Salat Fikih – Fathul Qorib</h2>
+      <p id="fkNama" class="text-sm font-bold"></p>
+      <p class="text-xs font-bold text-amber-800">Batas Fadhilah, Isfar, Ihmirar, Isfirar, Tahrim, dan kadar Magrib memakai nilai perkiraan awal. Mohon ditashih pengasuh atau ahli falak.</p>
+      <div id="fkLive" style="color:#fff;border-radius:20px;padding:20px;text-align:center"><div></div></div>
+      <button type="button" onclick="fkTv()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold">Tampilan TV</button>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200"><label class="text-sm font-bold">Analisis tanggal <input id="fkTanggal" type="date" onchange="fkHari()" class="border border-slate-300 rounded-xl p-2 bg-white"></label></div>
+      <div id="fkHari" class="grid md:grid-cols-2 gap-3"></div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="flex items-center justify-between gap-2 flex-wrap"><b class="text-sm">📅 Jadwal Bulanan</b><div class="flex items-center gap-2"><button type="button" onclick="fkGeser(-1)" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white font-bold">‹</button><input id="fkBulan" type="month" onchange="fkBulan()" class="border border-slate-300 rounded-xl p-2 bg-white text-sm font-bold"><button type="button" onclick="fkGeser(1)" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white font-bold">›</button></div></div><div class="fk-wrap"><table id="fkTabel"></table></div><p class="text-xs text-slate-500">Ketuk tanggal untuk melihat kategori lengkapnya.</p></div>
+      <details class="bg-white p-4 rounded-2xl border border-slate-200 text-xs"><summary class="font-bold">Rumus dan dasar perhitungan</summary><p>Rujukan: Fathul Qorib (Ibnu Qasim al-Ghazzi), mazhab Syafi’i. Posisi matahari: rumus pendekatan USNO. Sudut jam: cos H = (sin h − sin φ sin δ) / (cos φ cos δ). Asar: cot h = faktor + tan |φ − δ|. Malam dihitung dari terbenam sampai fajar berikutnya. Kategori ditampilkan berurutan tanpa tumpang tindih; batas yang belum diisi membuat kategorinya digabung. Nilai batas wajib ditetapkan oleh ahli falak/pengasuh.</p></details>
+      <div id="fkAdmin" class="hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-2"><b>Parameter (Super Admin)</b><div id="fkForm" class="grid grid-cols-2 gap-2"></div><button type="button" onclick="fkSimpan()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold">Simpan Parameter</button><details><summary class="text-sm font-bold">Riwayat perubahan</summary><div id="fkRiwayat"></div></details></div>
     </section>
 
     <!-- INPUT MANUAL -->
@@ -919,7 +934,46 @@
       document.getElementById('izinNama').value = ''; labelPilihan(document.getElementById('izinId'));
     }
 
+    let audioCtx = null;
+    let suaraAktif = true;
+    try { suaraAktif = localStorage.getItem('suaraScan') !== 'mati'; } catch (e) {}
+    // nada: [frekuensi Hz, mulai (detik), lama (detik)]
+    const NADA_SCAN = {
+      baca: [[1200, 0, .08]],
+      berhasil: [[880, 0, .14], [1320, .17, .25]],
+      ganda: [[600, 0, .15], [600, .22, .15]],
+      gagal: [[220, 0, .6]]
+    };
+    function siapkanSuara() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+      } catch (e) {}
+    }
+    function bunyi(jenis) {
+      if (navigator.vibrate) navigator.vibrate({ baca: 40, berhasil: 150, ganda: [80, 80, 80], gagal: 500 }[jenis]);
+      if (!suaraAktif || !audioCtx) return;
+      NADA_SCAN[jenis].forEach(([f, mulai, lama]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + mulai;
+        o.type = jenis === 'gagal' ? 'sawtooth' : 'square';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(.35, t);
+        g.gain.exponentialRampToValueAtTime(.001, t + lama);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t); o.stop(t + lama);
+      });
+    }
+    function tombolSuara() {
+      document.getElementById('suaraBtn').textContent = suaraAktif ? '🔊 Suara scan: aktif' : '🔇 Suara scan: mati';
+    }
+    function gantiSuara() {
+      suaraAktif = !suaraAktif;
+      try { localStorage.setItem('suaraScan', suaraAktif ? 'aktif' : 'mati'); } catch (e) {}
+      tombolSuara(); siapkanSuara(); if (suaraAktif) bunyi('berhasil');
+    }
+
     async function startScanner() {
+      siapkanSuara();
       if (html5Qr) return;
       html5Qr = new Html5Qrcode('qr-reader');
       try {
@@ -927,7 +981,11 @@
           const now = Date.now();
           if (now - lastScanLock < 2000) return;
           lastScanLock = now;
-          const res = await apiPost({ action: 'scanAbsen', idJamaah: decodedText.trim().toUpperCase(), waktuSholat: document.getElementById('scanSholat').value });
+          bunyi('baca');
+          let res;
+          try { res = await apiPost({ action: 'scanAbsen', idJamaah: decodedText.trim().toUpperCase(), waktuSholat: document.getElementById('scanSholat').value }); }
+          catch (e) { res = { ok: false, error: 'Koneksi gagal. Data belum tersimpan, scan ulang.' }; }
+          bunyi(res.ok ? 'berhasil' : res.duplicate ? 'ganda' : 'gagal');
           const box = document.getElementById('scanResult');
           if (res.ok) {
             box.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-900';
@@ -940,6 +998,8 @@
         });
       } catch (err) { showToast('Kamera gagal dibuka. Pastikan akses HTTPS & izin kamera aktif.', true); }
     }
+
+    setTimeout(tombolSuara, 0);
 
     async function stopScanner() {
       if (html5Qr) { try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {} html5Qr = null; }
@@ -1445,6 +1505,21 @@
     #tab-kalender#tab-kalender .agd select { background: transparent !important; }
     .kal i{width:6px;margin:3px auto 0;height:6px!important;border-radius:50%!important;background:#b45309}
     .lencana-agd { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 10px; background: #f59e0b; color: #0f172a; font-size: 11px; font-weight: 800; line-height: 20px; }
+    .fk-wrap{overflow:auto;max-height:70vh;margin-top:12px;border-radius:14px;border:1px solid rgba(20,184,166,.35)}
+    #fkTabel{width:100%;border-collapse:collapse;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+    #fkTabel#fkTabel th{position:sticky;top:0;z-index:1;background:linear-gradient(135deg,#065f46,#0f766e);color:#fff!important;padding:11px 8px;font-weight:800;white-space:nowrap}
+    #fkTabel td{padding:8px;white-space:nowrap;font-weight:700}
+    #fkTabel tbody tr{cursor:pointer}
+    #fkTabel tbody tr:nth-child(even){background:rgba(20,184,166,.10)}
+    #fkTabel tbody tr:hover{background:rgba(20,184,166,.28)}
+    #fkTabel td:first-child{text-align:left;padding-left:12px;border-left:4px solid transparent!important}
+    #fkTabel td b{display:inline-block;width:26px;font-size:16px}
+    #fkTabel td small{font-size:10px;font-weight:600;opacity:.75}
+    #fkTabel#fkTabel tr.jumat td:first-child{border-left-color:#10b981!important}
+    #fkTabel#fkTabel tr.ahad td:first-child,#fkTabel#fkTabel tr.ahad td:first-child b{color:#ef4444!important}
+    #fkTabel#fkTabel tbody tr.kini{background:#f59e0b}
+    #fkTabel#fkTabel tr.kini td,#fkTabel#fkTabel tr.kini td b{color:#111827!important}
+    #fkTabel em{margin-left:6px;padding:1px 6px;border-radius:8px;background:#111827;color:#fff;font-size:9px;font-style:normal}
     .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
     .kal button{min-height:74px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:3px;font-size:10px;line-height:1.3;color:#475569;overflow:hidden}
     .kal b{display:block;font-size:17px;color:#0f172a}.kal .red b{color:#dc2626}.kal .today{border:2px solid #0f766e}.kal .sel{background:#ccfbf1}
@@ -1629,5 +1704,125 @@
     document.getElementById('agWarna').innerHTML=opsiWarna('#ca8a04');
     document.getElementById('agTanggal').value=iso(new Date());
   </script>
+<script>
+/* MESIN HISAB (posisi matahari) */
+const Astro=(()=>{const R=Math.PI/180,D=864e5;
+  function sun(ms){const n=ms/D+2440587.5-2451545,g=(357.529+.98560028*n)*R,q=280.459+.98564736*n,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=(23.439-3.6e-7*n)*R;
+    const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R;return{dec:Math.asin(Math.sin(e)*Math.sin(L))/R,eot:((q-ra+540)%360-180)*4}}
+  const noon=(d0,c)=>{let t=d0+(12-c.tz)*36e5;for(let i=0;i<3;i++)t=d0+(720-c.lon*4-sun(t).eot)*6e4;return t};
+  // waktu saat matahari mencapai ketinggian tertentu; arah -1 pagi, +1 sore
+  function at(d0,c,alt,arah){let t=noon(d0,c)+arah*216e5;for(let i=0;i<5;i++){const s=sun(t),h=typeof alt==='function'?alt(s.dec):alt;
+      const x=(Math.sin(h*R)-Math.sin(c.lat*R)*Math.sin(s.dec*R))/(Math.cos(c.lat*R)*Math.cos(s.dec*R));if(Math.abs(x)>1)return null;
+      t=d0+(720-c.lon*4-s.eot+arah*Math.acos(x)/R*4)*6e4}return t}
+  const bayang=(c,f)=>dec=>Math.atan(1/(f+Math.tan(Math.abs(c.lat-dec)*R)))/R;
+  return{noon,at,bayang}})();
+
+/* MESIN FIKIH (pembagian kategori) */
+const FK_AWAL={nama:'PP. Miftahul Ulum Amtsilati, Sukolilo, Jabung, Malang',lat:-7.9265,lon:112.7685,tz:7,subuh:-20,isya:-18,asar:1,terbit:-0.833,isfar:-6,humrah:-3,isfirar:5,fadhilah:20,zuhurIkhtiyar:'',tahrim:5,maghrib:20,ihtiyat:0,bulat:'dekat'};
+let fkCfg={...FK_AWAL};
+function fkJadwal(tgl,c=fkCfg){
+  const d0=Date.parse(tgl+'T00:00:00Z')-0, ada=v=>v!==''&&v!==null&&!isNaN(v);
+  const bul=t=>t===null?null:({ceil:Math.ceil,floor:Math.floor,dekat:Math.round}[c.bulat])(t/6e4)*6e4;
+  const awal=t=>bul(t+c.ihtiyat*6e4), men=(t,v)=>ada(v)?t+v*6e4:null, sudut=(d,v,a)=>ada(v)?bul(Astro.at(d,c,+v,a)):null;
+  const F=awal(Astro.at(d0,c,+c.subuh,-1)),T=bul(Astro.at(d0,c,+c.terbit,-1)),Z=awal(Astro.noon(d0,c)),A=awal(Astro.at(d0,c,Astro.bayang(c,+c.asar),1)),
+    M=awal(Astro.at(d0,c,+c.terbit,1)),I=awal(Astro.at(d0,c,+c.isya,1)),F2=awal(Astro.at(d0+864e5,c,+c.subuh,-1));
+  const akhirTahrim=e=>ada(c.tahrim)?e-c.tahrim*6e4:null;
+  // batas yang belum diisi membuat kategorinya digabung, tidak ditebak
+  function bagi(a,z,daftar){const out=[];let kini=a,tunda=[];
+    daftar.forEach(([k,b],i)=>{tunda.push(k);if(i===daftar.length-1)b=z;if(b!==null&&b>kini){b=Math.min(b,z);out.push({k:tunda.join(' / '),a:kini,b,belum:tunda.length>1});kini=b;tunda=[]}});return out}
+  const FD='Fadhilah',IK='Ikhtiyar',JB='Jawaz Bila Karahah',JM="Jawaz Ma'a Karahah",TH='Tahrim';
+  return{
+    Subuh:bagi(F,T,[[FD,men(F,c.fadhilah)],[IK,sudut(d0,c.isfar,-1)],[JB,sudut(d0,c.humrah,-1)],[JM,akhirTahrim(T)],[TH]]),
+    Zuhur:bagi(Z,A,[[FD,men(Z,c.fadhilah)],[IK,men(Z,c.zuhurIkhtiyar)],['Jawaz',akhirTahrim(A)],[TH]]),
+    Asar:bagi(A,M,[[FD,men(A,c.fadhilah)],[IK,bul(Astro.at(d0,c,Astro.bayang(c,2),1))],[JB,sudut(d0,c.isfirar,1)],[JM,akhirTahrim(M)],[TH]]),
+    Maghrib:ada(c.maghrib)?[{k:'Waktu Maghrib (qaul jadid)',a:M,b:Math.min(M+c.maghrib*6e4,I)},{k:'Lewat batas qaul jadid (masih waktu menurut qaul qadim)',a:Math.min(M+c.maghrib*6e4,I),b:I}]:[{k:'Maghrib (batas qaul jadid belum dikonfigurasi)',a:M,b:I,belum:true}],
+    Isya:bagi(I,F2,[[FD,men(I,c.fadhilah)],[IK,bul(M+(F2-M)/3)],['Jawaz']]),
+    info:{terbit:T,tengah:bul((M+F2)/2),sepertiga:bul(M+(F2-M)/3)}};
+}
+const FK_SALAT=['Subuh','Zuhur','Asar','Maghrib','Isya'];
+const FK_KET={Subuh:'Ikhtiyar sampai isfar; jawaz tanpa karahah sampai muncul kemerahan; lalu jawaz disertai karahah sampai terbit; tahrim bila sisa waktu tidak cukup.',Zuhur:'Kitab menetapkan awal (zawal) dan akhir (bayangan sepanjang benda selain bayangan zawal). Rincian fadhilah, ikhtiyar, dan tahrim berasal dari syarah/hasyiyah.',Asar:'Ikhtiyar sampai bayangan dua kali; jawaz sampai terbenam, makruh sejak isfirar; tahrim bila sisa waktu tidak cukup.',Maghrib:'Qaul jadid: satu waktu, sekadar azan, wudu, menutup aurat, iqamah, dan salat lima rakaat. Qaul qadim (dikuatkan Imam Nawawi): sampai hilang mega merah.',Isya:'Mulai hilang mega merah. Ikhtiyar sampai sepertiga malam; jawaz sampai fajar shadiq.'};
+const fkWarna=k=>/^Tahrim|Lewat/.test(k)?'#dc2626':/^Jawaz Ma/.test(k)?'#ea580c':/^Jawaz/.test(k)?'#ca8a04':/^Ikhtiyar/.test(k)?'#2563eb':'#059669';
+
+/* TAMPILAN */
+const $f=id=>document.getElementById(id);
+const fkJam=t=>t===null?'-':new Date(t+fkCfg.tz*36e5).toISOString().slice(11,16);
+const fkTgl=t=>new Date(t+fkCfg.tz*36e5).toISOString().slice(0,10);
+const fkSisa=ms=>new Date(Math.max(0,ms)).toISOString().slice(11,19);
+function fkStatus(now){
+  for(const geser of [0,864e5]){const j=fkJadwal(fkTgl(now-geser));for(const s of FK_SALAT)for(const x of j[s])if(now>=x.a&&now<x.b)return{s,...x}}
+  return null}
+let fkKunci='';
+function fkDetak(){
+  if($f('tab-fikih').classList.contains('hidden')&&!$f('fkTv'))return;
+  const now=Date.now(),x=fkStatus(now),jam=new Date(now+fkCfg.tz*36e5).toISOString().slice(11,19);
+  const isi=`<p style="font-size:2.6em;font-weight:800">${jam}</p>`+(x?`<p style="font-size:1.3em;font-weight:800">SALAT ${x.s.toUpperCase()}</p><p style="font-size:1.1em;font-weight:700">${x.k}</p><p>${fkJam(x.a)} – ${fkJam(x.b)} WIB · sisa ${fkSisa(x.b-now)}</p>${x.belum?'<p><small>Sebagian batas kategori belum dikonfigurasi.</small></p>':''}<p><small>${FK_KET[x.s]}</small></p>`:'<p>Di luar waktu salat fardu.</p>');
+  [$f('fkLive'),$f('fkTv')].forEach(el=>{if(el){el.querySelector('div').innerHTML=isi;el.style.background=x?fkWarna(x.k):'#475569'}});
+  const k=fkTgl(now)+(x?x.s+x.k:'');if(k!==fkKunci){fkKunci=k;fkHari()}
+}
+function fkHari(){
+  const tgl=$f('fkTanggal').value||fkTgl(Date.now()),j=fkJadwal(tgl),now=Date.now();
+  $f('fkHari').innerHTML=FK_SALAT.map(s=>`<div class="bg-white p-3 rounded-2xl border border-slate-200"><b>${s}</b>${j[s].map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;margin-top:4px;border-left:6px solid ${fkWarna(x.k)};${now>=x.a&&now<x.b?'background:'+fkWarna(x.k)+';color:#fff;font-weight:800':''}"><span class="text-xs">${x.k}${now>=x.a&&now<x.b?' • SEKARANG':''}</span><span class="text-xs" style="white-space:nowrap">${fkJam(x.a)} – ${fkJam(x.b)}</span></div>`).join('')}<p class="text-xs text-slate-500 mt-1">${FK_KET[s]}</p></div>`).join('')+`<p class="text-xs">Terbit ${fkJam(j.info.terbit)} · sepertiga malam ${fkJam(j.info.sepertiga)} · tengah malam ${fkJam(j.info.tengah)}</p>`;
+}
+function fkBulan(){
+  const b=$f('fkBulan').value;if(!b)return;const [y,m]=b.split('-').map(Number),hariIni=fkTgl(Date.now());
+  let h='<thead><tr>'+['Tanggal','🌌 Subuh','🌅 Terbit','☀️ Zuhur','🌤️ Asar','🌇 Magrib','🌙 Isya'].map(n=>`<th>${n}</th>`).join('')+'</tr></thead><tbody>';
+  for(let n=1;n<=new Date(y,m,0).getDate();n++){const t=`${b}-${String(n).padStart(2,'0')}`,j=fkJadwal(t),d=new Date(y,m-1,n),w=d.getDay();
+    h+=`<tr class="${t===hariIni?'kini':''} ${w===5?'jumat':''} ${w===0?'ahad':''}" onclick="$f('fkTanggal').value='${t}';fkHari();$f('fkHari').scrollIntoView({behavior:'smooth'})"><td><b>${n}</b><small>${HARI[w]} ${pasaran(d)}</small>${t===hariIni?'<em>Hari ini</em>':''}</td>`+[j.Subuh[0].a,j.info.terbit,j.Zuhur[0].a,j.Asar[0].a,j.Maghrib[0].a,j.Isya[0].a].map(v=>`<td>${fkJam(v)}</td>`).join('')+'</tr>'}
+  $f('fkTabel').innerHTML=h+'</tbody>';
+}
+function fkGeser(n){
+  const [y,m]=($f('fkBulan').value||fkTgl(Date.now())).split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));
+  $f('fkBulan').value=d.toISOString().slice(0,7);fkBulan();
+}
+function fkTv(){
+  const d=document.createElement('div');d.id='fkTv';d.style.cssText='position:fixed;inset:0;z-index:99;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:3.2vmin;padding:4vmin';
+  d.innerHTML=`<div></div><button type="button" style="position:absolute;top:12px;right:16px">✕ Tutup</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();if(document.fullscreenElement)document.exitFullscreen()};
+  document.body.appendChild(d);d.requestFullscreen?.().catch(()=>{});fkDetak();
+}
+const FK_FORM=[['nama','Nama lokasi'],['lat','Latitude'],['lon','Longitude'],['tz','Zona waktu (UTC+)'],['subuh','Tinggi matahari Subuh (°)'],['isya','Tinggi matahari Isya (°)'],['asar','Faktor bayangan Asar'],['terbit','Tinggi terbit/terbenam (°)'],['isfar','Isfar: tinggi matahari (°)'],['humrah','Ihmirar Subuh: tinggi matahari (°)'],['isfirar','Isfirar Asar: tinggi matahari (°)'],['fadhilah','Lama Fadhilah (menit)'],['zuhurIkhtiyar','Ikhtiyar Zuhur: menit sejak zawal'],['tahrim','Kadar salat untuk Tahrim (menit)'],['maghrib','Kadar Maghrib qaul jadid (menit)'],['ihtiyat','Ihtiyat (menit)']];
+function fkIsiForm(){
+  $f('fkForm').innerHTML=FK_FORM.map(([k,l])=>`<label class="text-xs font-bold">${l}<input data-k="${k}" value="${String(fkCfg[k]).replace(/"/g,'&quot;')}" placeholder="belum dikonfigurasi" class="w-full border border-slate-300 rounded-xl p-2"></label>`).join('')+`<label class="text-xs font-bold">Pembulatan<select data-k="bulat" class="w-full border border-slate-300 rounded-xl p-2">${[['dekat','Terdekat'],['ceil','Ke atas'],['floor','Ke bawah']].map(o=>`<option value="${o[0]}" ${fkCfg.bulat===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+}
+async function fkSimpan(){
+  const c={...FK_AWAL};
+  for(const el of document.querySelectorAll('#fkForm [data-k]')){const k=el.dataset.k,v=el.value.trim();
+    if(k==='nama'||k==='bulat'){c[k]=v;continue}
+    if(v===''){if(typeof FK_AWAL[k]==='number')return showToast('Parameter utama tidak boleh kosong.',true);c[k]='';continue}
+    if(!isFinite(v))return showToast('Isian harus angka (pakai titik untuk desimal).',true);c[k]=Number(v)}
+  const r=await apiPost({action:'saveFikih',config:JSON.stringify(c)});
+  if(!r.ok)return showToast(r.error,true);showToast(r.message);fkMuat();
+}
+async function fkMuat(){
+  try{const r=await apiGet({action:'fikih'});if(r.ok){fkCfg={...FK_AWAL,...(r.config?JSON.parse(r.config):{})};try{localStorage.setItem('fkCfg2',JSON.stringify(fkCfg))}catch(e){}
+    $f('fkRiwayat').innerHTML=r.riwayat.map(x=>`<p class="text-xs" style="word-break:break-all"><b>${esc(x.waktu)}</b> ${esc(x.config)}</p>`).join('')||'<p class="text-xs">Belum ada perubahan.</p>'}}catch(e){}
+  $f('fkNama').textContent=fkCfg.nama;$f('fkAdmin').classList.toggle('hidden',currentRole!=='SUPER_ADMIN');fkIsiForm();fkHari();fkBulan();
+}
+try{fkCfg={...FK_AWAL,...JSON.parse(localStorage.getItem('fkCfg2'))}}catch(e){}
+const tabSebelumFikih=switchTab;
+switchTab=function(tab){tabSebelumFikih(tab);if(tab==='fikih'){if(!$f('fkTanggal').value){$f('fkTanggal').value=fkTgl(Date.now());$f('fkBulan').value=fkTgl(Date.now()).slice(0,7)}fkMuat();fkDetak()}};
+setInterval(fkDetak,1000);
+
+/* keterangan kategori waktu di bawah jam sidebar */
+const fkMini=document.createElement('p');
+fkMini.id='fkMini';
+fkMini.style.cssText='padding:8px 20px;font-size:12px;font-weight:800;color:#fff;cursor:pointer';
+document.querySelector('#sidebar > div:nth-of-type(2)').after(fkMini);
+fkMini.onclick=()=>{switchTab('fikih');if(window.toggleSidebar)toggleSidebar(false)};
+let fkHariIni=fkTgl(Date.now());
+function fkRingkas(){
+  // ganti hari: tanggal analisis dan jadwal ikut pindah otomatis
+  const t=fkTgl(Date.now());
+  if(t!==fkHariIni){
+    if($f('fkTanggal').value===fkHariIni){$f('fkTanggal').value=t;$f('fkBulan').value=t.slice(0,7);fkHari();fkBulan()}
+    fkHariIni=t;
+  }
+  const x=fkStatus(Date.now());
+  fkMini.textContent=x?`${x.s}: ${x.k} · sampai ${fkJam(x.b)}`:'Di luar waktu salat fardu';
+  fkMini.style.background=x?fkWarna(x.k):'#475569';
+}
+fkRingkas();setInterval(fkRingkas,1000);
+setTimeout(fkMuat,2500);
+</script>
 </body>
 </html>
